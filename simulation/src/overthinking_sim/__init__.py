@@ -1,5 +1,20 @@
-"""Canonical parameter contract and latent process for the simulation."""
+"""Canonical parameter, latent-process, and observable contracts."""
 
+from overthinking_sim.observables import (
+    CONTENT_SIGNAL_DTYPE,
+    CORRECT_ANSWER_DTYPE,
+    PRODUCTIVITY_DTYPE,
+    AnswerValidationError,
+    CorrectAnswer,
+    ObservablePaths,
+    ObservableValidationError,
+    answer_sign,
+    answer_signs,
+    content_means,
+    generate_observable_paths,
+    productivity_probabilities,
+    state_productivity_probability,
+)
 from overthinking_sim.parameters import (
     DERIVED_VALUE_ABS_TOLERANCE,
     DERIVED_VALUE_REL_TOLERANCE,
@@ -22,6 +37,8 @@ from overthinking_sim.process import (
 )
 
 __all__ = [
+    "CONTENT_SIGNAL_DTYPE",
+    "CORRECT_ANSWER_DTYPE",
     "DERIVED_VALUE_ABS_TOLERANCE",
     "DERIVED_VALUE_REL_TOLERANCE",
     "ExecutableConfiguration",
@@ -30,12 +47,23 @@ __all__ = [
     "LatentState",
     "LatentStateValidationError",
     "LimitCaseConfiguration",
+    "ObservablePaths",
+    "ObservableValidationError",
     "ParameterValidationError",
+    "PRODUCTIVITY_DTYPE",
+    "AnswerValidationError",
+    "CorrectAnswer",
+    "answer_sign",
+    "answer_signs",
+    "content_means",
     "load_executable_configuration",
     "load_limit_case",
     "load_parameter_registry",
     "generate_latent_paths",
+    "generate_observable_paths",
     "next_high_probability",
+    "productivity_probabilities",
     "serialize_configuration",
     "transition_matrix",
+    "state_productivity_probability",
 ]

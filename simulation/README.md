@@ -1,67 +1,97 @@
-# Overthinking simulation: Phase 1
+# Overthinking simulation: Phase 2
 
-This package contains the frozen notation and parameter contract plus the executable two-state
-latent productivity process. It does not yet generate productivity indicators, content, beliefs,
-or stopping decisions.
+This package contains the frozen parameter contract, the executable two-state latent process, and
+the exogenous observable generator. It does not yet calculate accumulators, beliefs, answers,
+filters, stopping decisions, or accuracy.
 
-Python 3.12 or later is required. From this directory, install the development environment and
-run the complete Phase 1 gate with:
-
-```powershell
-python -m pip install -e ".[dev]"
-overthinking-phase0
-```
-
-The command retains its historical Phase 0 name and now runs the complete Phase 1 suite. For the
-exact reviewed direct dependency versions, use `requirements.lock` before the editable install.
-The compatible ranges in `pyproject.toml` remain the package metadata for future updates.
-
-The individual canonical checks are:
+Python 3.12 or later is required. From this directory, install the reviewed direct dependencies
+and editable package, then run the complete gate:
 
 ```powershell
-python -m pytest
-ruff check .
-ruff format --check .
-python -m overthinking_sim.notation_audit --check
+py -3.13 -m pip install -r requirements.lock
+py -3.13 -m pip install -e . --no-deps
+py -3.13 -m overthinking_sim.phase0_check
 ```
 
-Regenerate the notation glossary after an intentional registry change with:
+The command retains its historical Phase 0 name but runs all Phase 0–2 tests, Ruff lint and format
+checks, and the notation audit. The individual commands are:
 
 ```powershell
-python -m overthinking_sim.notation_audit --write
+py -3.13 -m pytest
+py -3.13 -m ruff check .
+py -3.13 -m ruff format --check .
+py -3.13 -m overthinking_sim.notation_audit --check
 ```
 
-Ordinary configurations load through `load_executable_configuration`. The named
-`volatility_zero_limit` fixture is intentionally accepted only by `load_limit_case`; it does not
-define a Phase 1 transition process.
+Ordinary configurations load through `load_executable_configuration`. The
+`volatility_zero_limit` fixture is analytic metadata accepted only by `load_limit_case`; neither
+latent nor observable generators execute it.
 
-## Latent-process API
+## Latent-process contract
 
-`LatentState.LOW` is encoded as `0` and `LatentState.HIGH` as `1`. Transition-matrix rows and
-columns both use `(LOW, HIGH)` order. Generated arrays have shape `(replications, horizon)`, use
-`numpy.uint8`, and contain only these two values. Column zero is `theta_1`; column one is the first
-transition result `theta_2`. Consequently, `horizon=1` samples initialization and no transition.
+`LatentState.LOW` is `0` and `LatentState.HIGH` is `1`. Transition-matrix rows and columns use
+`(LOW, HIGH)` order. Generated arrays have shape `(replications, horizon)`, dtype `numpy.uint8`,
+and column zero is `theta_1`. A horizon of one samples initialization and no transition.
 
-The caller owns all random-number state. A minimal reproducible run is:
+## Observable contract
+
+`CorrectAnswer.B` is `0`, has sign `-1.0`, and represents \(\mathsf B\).
+`CorrectAnswer.A` is `1`, has sign `+1.0`, and represents \(\mathsf A\). One answer is drawn per
+replication and remains fixed over its path.
+
+`ObservablePaths` is a frozen, slotted container with aligned arrays:
+
+| Field | Shape | dtype |
+|---|---:|---|
+| `correct_answers` | `(replications,)` | `numpy.uint8` |
+| `productivity_indicators` | `(replications, horizon)` | `numpy.uint8` |
+| `content_signals` | `(replications, horizon)` | `numpy.float64` |
+
+At position `(r, s)`, productivity obeys
+`Pr(z=1 | LOW) = productive_probability_low` and
+`Pr(z=1 | HIGH) = productive_probability_high`. Content is
+`x = z * signal_mean * answer_sign + signal_std * standard_normal`. Null content therefore remains
+a genuine mean-zero Gaussian draw; it is not replaced by zero or leakage-weighted.
+
+## Named streams and common-path reuse
+
+The canonical child-stream order is latent state, correct answer, productivity, content. The
+caller owns every generator and supplies three distinct observable generators by keyword:
 
 ```python
 from pathlib import Path
 
 import numpy as np
 
-from overthinking_sim import generate_latent_paths, load_executable_configuration
+from overthinking_sim import (
+    generate_latent_paths,
+    generate_observable_paths,
+    load_executable_configuration,
+)
 
 configuration = load_executable_configuration(Path("tests/fixtures/parameters/interior.yaml"))
-seed_sequence = np.random.SeedSequence(configuration.runtime.seed)
-rng = np.random.default_rng(seed_sequence)
-states = generate_latent_paths(configuration, rng=rng)
+children = np.random.SeedSequence(configuration.runtime.seed).spawn(4)
 
-assert states.shape == (
-    configuration.runtime.replications,
-    configuration.runtime.horizon,
+latent_states = generate_latent_paths(
+    configuration,
+    rng=np.random.default_rng(children[0]),
+)
+observables = generate_observable_paths(
+    configuration,
+    latent_states,
+    answer_rng=np.random.default_rng(children[1]),
+    productivity_rng=np.random.default_rng(children[2]),
+    content_rng=np.random.default_rng(children[3]),
 )
 ```
 
-For multiple independent stochastic cases, spawn named child streams from one `SeedSequence` and
-record their `spawn_key` values. Reusing an already-advanced generator intentionally produces new
-draws. The process never seeds or samples from NumPy's legacy global random state.
+Generate this batch once and pass the same `observables` object to every later benchmark or biased
+agent. Recreating a batch from a seed is not a substitute for sharing the realized arrays.
+Changing leakage, conservatism, cost, or agent identity must not regenerate or alter this batch.
+Reusing an already-advanced generator intentionally consumes new draws.
+
+Regenerate the notation glossary after an intentional registry change with:
+
+```powershell
+py -3.13 -m overthinking_sim.notation_audit --write
+```

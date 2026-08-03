@@ -1,5 +1,6 @@
-# Direct Phase 1 dependencies pinned from the reviewed Python 3.13 environment.
+# Direct Phase 2 dependencies pinned from the reviewed Python 3.13 environment.
 numpy==2.5.1
 PyYAML==6.0.3
 pytest==8.4.2
 ruff==0.16.1
+scipy==1.16.1
