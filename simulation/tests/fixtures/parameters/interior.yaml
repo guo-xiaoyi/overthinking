@@ -1,0 +1,27 @@
+schema_version: 1.0.0
+fixture:
+  name: interior
+  purpose: 'Scientifically plausible non-boundary baseline with moderate persistence, separated productivity rates, partial leakage, and conservative inference.'
+  expected_validation_class: executable
+parameters:
+  volatility: 0.35
+  stationary_high_probability: 0.6
+  productive_probability_high: 0.75
+  productive_probability_low: 0.2
+  signal_mean: 1.0
+  signal_std: 1.5
+  deliberation_cost: 0.02
+  leakage: 0.3
+  conservatism: 0.65
+derived:
+  low_to_high_probability: 0.21
+  high_to_low_probability: 0.14
+  persistence: 0.65
+runtime:
+  horizon: 200
+  replications: 5000
+  seed: 20260803
+initial_state:
+  convention: stationary
+  high_probability: 0.6
+

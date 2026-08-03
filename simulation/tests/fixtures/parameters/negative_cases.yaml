@@ -1,0 +1,203 @@
+schema_version: 1.0.0
+description: 'Focused invalid overrides applied independently to interior.yaml.'
+cases:
+  - id: volatility_negative
+    path: parameters.volatility
+    value: -0.01
+    category: domain
+    field: volatility
+  - id: volatility_above_one
+    path: parameters.volatility
+    value: 1.01
+    category: domain
+    field: volatility
+  - id: volatility_zero_executable
+    path: parameters.volatility
+    value: 0.0
+    category: limit_only
+    field: volatility
+  - id: stationary_probability_zero
+    path: parameters.stationary_high_probability
+    value: 0.0
+    category: domain
+    field: stationary_high_probability
+  - id: stationary_probability_one
+    path: parameters.stationary_high_probability
+    value: 1.0
+    category: domain
+    field: stationary_high_probability
+  - id: rho_low_zero
+    path: parameters.productive_probability_low
+    value: 0.0
+    category: domain
+    field: productive_probability_low
+  - id: rho_high_one
+    path: parameters.productive_probability_high
+    value: 1.0
+    category: domain
+    field: productive_probability_high
+  - id: rho_equal
+    path: parameters.productive_probability_low
+    value: 0.75
+    category: coupled
+    field: 'productive_probability_low,productive_probability_high'
+  - id: rho_reversed
+    path: parameters.productive_probability_low
+    value: 0.9
+    category: coupled
+    field: 'productive_probability_low,productive_probability_high'
+  - id: signal_mean_zero
+    path: parameters.signal_mean
+    value: 0.0
+    category: domain
+    field: signal_mean
+  - id: signal_std_negative
+    path: parameters.signal_std
+    value: -1.0
+    category: domain
+    field: signal_std
+  - id: deliberation_cost_zero
+    path: parameters.deliberation_cost
+    value: 0.0
+    category: domain
+    field: deliberation_cost
+  - id: leakage_negative
+    path: parameters.leakage
+    value: -0.01
+    category: domain
+    field: leakage
+  - id: leakage_above_one
+    path: parameters.leakage
+    value: 1.01
+    category: domain
+    field: leakage
+  - id: conservatism_zero
+    path: parameters.conservatism
+    value: 0.0
+    category: domain
+    field: conservatism
+  - id: conservatism_above_one
+    path: parameters.conservatism
+    value: 1.01
+    category: domain
+    field: conservatism
+  - id: horizon_zero
+    path: runtime.horizon
+    value: 0
+    category: domain
+    field: horizon
+  - id: replications_negative
+    path: runtime.replications
+    value: -1
+    category: domain
+    field: replications
+  - id: horizon_fractional
+    path: runtime.horizon
+    value: 1.5
+    category: type
+    field: horizon
+  - id: replications_boolean
+    path: runtime.replications
+    value: true
+    category: type
+    field: replications
+  - id: seed_negative
+    path: runtime.seed
+    value: -1
+    category: domain
+    field: seed
+  - id: seed_fractional
+    path: runtime.seed
+    value: 1.5
+    category: type
+    field: seed
+  - id: seed_boolean
+    path: runtime.seed
+    value: false
+    category: type
+    field: seed
+  - id: volatility_nan
+    path: parameters.volatility
+    value: .nan
+    category: finiteness
+    field: volatility
+  - id: stationary_probability_positive_infinity
+    path: parameters.stationary_high_probability
+    value: .inf
+    category: finiteness
+    field: stationary_high_probability
+  - id: rho_high_negative_infinity
+    path: parameters.productive_probability_high
+    value: -.inf
+    category: finiteness
+    field: productive_probability_high
+  - id: rho_low_nan
+    path: parameters.productive_probability_low
+    value: .nan
+    category: finiteness
+    field: productive_probability_low
+  - id: signal_mean_infinity
+    path: parameters.signal_mean
+    value: .inf
+    category: finiteness
+    field: signal_mean
+  - id: signal_std_nan
+    path: parameters.signal_std
+    value: .nan
+    category: finiteness
+    field: signal_std
+  - id: deliberation_cost_negative_infinity
+    path: parameters.deliberation_cost
+    value: -.inf
+    category: finiteness
+    field: deliberation_cost
+  - id: leakage_nan
+    path: parameters.leakage
+    value: .nan
+    category: finiteness
+    field: leakage
+  - id: conservatism_infinity
+    path: parameters.conservatism
+    value: .inf
+    category: finiteness
+    field: conservatism
+  - id: horizon_infinity
+    path: runtime.horizon
+    value: .inf
+    category: finiteness
+    field: horizon
+  - id: replications_nan
+    path: runtime.replications
+    value: .nan
+    category: finiteness
+    field: replications
+  - id: seed_infinity
+    path: runtime.seed
+    value: .inf
+    category: finiteness
+    field: seed
+  - id: initial_probability_nan
+    path: initial_state.high_probability
+    value: .nan
+    category: finiteness
+    field: initial_state.high_probability
+  - id: derived_low_to_high_inconsistent
+    path: derived.low_to_high_probability
+    value: 0.22
+    category: derived
+    field: low_to_high_probability
+  - id: derived_high_to_low_inconsistent
+    path: derived.high_to_low_probability
+    value: 0.15
+    category: derived
+    field: high_to_low_probability
+  - id: derived_persistence_inconsistent
+    path: derived.persistence
+    value: 0.64
+    category: derived
+    field: persistence
+  - id: derived_persistence_nan
+    path: derived.persistence
+    value: .nan
+    category: finiteness
+    field: persistence

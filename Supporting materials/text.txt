@@ -1,0 +1,986 @@
+
+
+\section{Introduction}
+
+A difficult question may take a long time not because evidence is unavailable,
+but because thinking itself is unreliable. Some steps produce a genuinely new
+consideration; others merely repeat, reframe, or disturb what is already known.
+Models of fact-free learning describe deliberation as a stepwise procedure
+\parencite[e.g.,][]{goeree_model_2004, aragones_fact-free_2005,alaoui_cost-benefit_2022}. However, deliberating a complicated question involves uncertainty and is not necessarily fact-free: the decision maker does not know whether the next step
+will be useful.
+
+Consider a student rereading an exam question or an engineer revisiting a design. After each step, she must decide whether the current line of reasoning should continue. Progress is not directly observed and must be inferred
+from the recent history of useful and fruitless steps. In such circumstances, the problem is essentially partitioned into two sides: the decision maker makes decisions based on the accumulated evidence gained from the line of reasoning; meanwhile, the DM considers the worthiness of further deliberation based on the history she has observed.
+
+We formalize this view in a two-layer metareasoning model. Following the metareasoning literature, we distinguish between an object-level reasoning process and a meta-level monitoring process \parencite{nelson_metamemory_1990, ackerman_its_2026}. Similar to \textcite{benon_online_2024}, the meta level determines whether additional reasoning effort should be invested. Unlike existing models, we assume that a persistent latent Markov state governs whether successive reasoning steps are productive. Each step reveals a productivity indicator while simultaneously generating content about the answer. 
+
+
+The sampling layer is to control the decision of an agent. It fully integrates productive content but only partially suppresses null content due to the dilution effect \parencite{nisbett_dilution_1981}. We denote the resulting leakage by $\alpha\in[0,1]$.
+This abstraction is motivated by evidence that attention and working memory act as imperfect filters. Ideally, decision-relevant information should receive full weight, whereas decision-irrelevant information should be completely excluded. In practice, however, limited attentional control and working-memory capacity prevent people from fully filtering out irrelevant information, so that some of it continues to influence the accumulated representation \parencite{nisbett_dilution_1981, anders_perceptual_2017, rangelov_evidence_2020}. This interpretation is also consistent with evidence that the ability to exclude irrelevant information from working memory varies systematically across individuals \parencite{vogel_neural_2005,mcnab_prefrontal_2008}.
+
+The filtering layer monitors the agent's current situation of thinking. It filters the latent productivity state and determines whether
+the agent pays for another step. Into this filter, we place an extensively
+documented bias for underinference: \textit{conservatism}, the tendency to
+revise beliefs in the right direction but by too little
+\parencite{phillips_conservatism_1966,grether_bayes_1980,benjamin_chapter_2019}.
+A conservative reasoner who has just drawn a run of fruitless steps underreacts to
+that run. She continues to believe she is on a productive track after the evidence says
+otherwise, and she stops late. 
+
+Figure \ref{fig:cognitive_process} depicts how these two layers determine the decision makers' termination and actions.
+
+Whether the additional steps reduce accuracy depends on both the environment
+and the leakage in the sampling layer. In a persistent task, a reasoner who has
+become stuck is likely to remain stuck. Extra steps then contribute little new
+signal, but retained null content may perturb the accumulated answer. In a
+volatile task, the same extra steps sample states that are more likely to become
+productive. The model gives an $\alpha$-dependent boundary between these two
+forces. More leakage widens the range of persistent tasks on which overthinking
+is harmful. With perfect filtering, null steps do not enter the answer at all,
+so overthinking can waste time but cannot lower accuracy. At the i.i.d. limit,
+the filtering bias is irrelevant to the stopping decision.
+
+The stopping problem extends beyond the exam room, where in multiple-choice tests, a related reluctance to revise has been studied as the ``first instinct fallacy'': people tend to overestimate the harm from changing an answer, although answer changes improve performance on average \parencite{kruger_counterfactual_2005}. An engineer debugging a system must
+decide whether another failed trace warrants further effort. At a longer
+horizon, an R\&D team must infer whether a line of attack is exhausted.
+Delayed termination is usually framed as an escalation of commitment
+\parencite{brockner_escalation_1992, klingebiel_stage-gate_2020,guenzel_excess_2026}. Classic escalation accounts emphasize sunk costs and organizational context. Our model isolates a complementary cognitive mechanism: conservative inference about the productivity of continued reasoning. It also separates the resource cost of excess continuation from a distinct judgment channel, whereby non-diagnostic content generated by additional steps can leak into the final assessment.
+
+A closely related literature is \textcite{fan_inferenceforecast_2026}. They show that   individuals underreact when reporting state beliefs but overreact when revising forecasts, partly because the two tasks evoke different simplifying heuristics. Our model is complementary to this account. Rather than modeling task-induced attribute substitution, we separate inference about the productivity of further reasoning from the accumulation of answer-relevant content and study how distortions in these two processes jointly determine endogenous stopping and decision accuracy.
+
+We take these predictions to a laboratory experiment in which the signal
+structure, the productivity process, and the rational benchmark are controlled.
+The design separately identifies conservatism in the productivity filter and
+leakage in the answer layer.
+
+
+\section{The model}
+\subsection{Primitives}
+ 
+Fix a probability space $(\Omega^{\!*},\Filt,\Prob)$. A \emph{cognitive question} is a tuple $\mathcal{Q}=\langle A,\Omega,\Theta,S\rangle$ in which the agent chooses an action $a\in A$. The question has a fixed correct answer $\omega\in\Omega$, reasoning proceeds over steps $s\in S=\{1,2,\dots\}$, and $\theta_s\in\Theta$ is a latent state governing the productivity of step $s$. Without loss of generality, we study a binary symmetric case of the cognitive question $\mathcal{Q}_2$ such that $A=\Omega=\{\mathsf A,\mathsf B\}, \Theta=\{H,L\}, u(a,\omega)=\mathbf 1\{a=\omega\},$
+with a uniform prior $\Prob(\omega=\mathsf A)=\tfrac12$ that is independent of $(\theta_s)_{s\ge1}$\footnote{This case is just for simplicity. It is possible to extend it to a continuous space. In a continuous case, there would be no stochastic choice, and every value would be a possible answer. This might correspond to the real-world problems of open-ended questions in exams, a design draft of an engineering task, or a scheme for R\&D investment.}. An interpretation of this could be guessing the correct state of the world by reasoning. A correct guess of the state $\omega$ gives utility, and if the guess is wrong, the agent does not receive anything. The agent can reason about the question via steps and receive signals informing a latent state of the productivity $\{\theta_s\}_{s=1}$.
+ 
+The latent state of productivity $\theta_s$ follows a two-state, time-homogeneous Markov chain with a transition kernel as shown in Figure \ref{fig:markov}, $\Prob(\theta_{s+1}=H\given\theta_s=H)=1-\phi_H,
+\Prob(\theta_{s+1}=H\given\theta_s=L)=\phi_L,$
+in which $(\phi_H,\phi_L)\in(0,1)^2$. Following the common characterization of Markov analysis, we call $\phi_H+\phi_L$ the \emph{volatility} of the task and $\lambda\eqdef 1-\phi_H-\phi_L\in(-1,1)$
+its \textit{persistence}; $\lambda$ is the second eigenvalue of the kernel, and $\bar\nu\eqdef\phi_L/(\phi_H+\phi_L)$ is its stationary probability of $H$. The volatility of the task indicates how stable the state will remain across the reasoning steps. The persistence measures a similar property in its inverse form.
+ 
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Stealth,shorten >=1pt,node distance=3.2cm,on grid,auto,
+  every state/.style={draw,thick,minimum size=15mm}]
+  \node[state] (H) {$H$};
+  \node[state, right=of H] (L) {$L$};
+  \draw[->,thick] (H) to[bend left=20] node[above]{$\phi_H$} (L);
+  \draw[->,thick] (L) to[bend left=20] node[below]{$\phi_L$} (H);
+  \draw[->,thick] (H) edge[loop above] node{$1-\phi_H$} (H);
+  \draw[->,thick] (L) edge[loop above] node{$1-\phi_L$} (L);
+\end{tikzpicture}
+\caption{Latent productivity process $\theta_s$.}
+\label{fig:markov}
+\end{figure}
+ 
+ 
+Each step produces two \textbf{observables} $(z_s,x_s)$, a \emph{productivity indicator} and a \emph{content signal}, respectively. The productivity indicator $z_s\in\{0,1\}$ records whether step $s$ yields a genuinely new clue with the probabilities
+\[
+\rho_H\eqdef\Prob(z_s=1\given\theta_s=H),\qquad
+\rho_L\eqdef\Prob(z_s=1\given\theta_s=L),
+\]
+where $0<\rho_L<\rho_H<1,$ is observed by the agent. Conditional on $z_s$, the content signal is Gaussian:
+\begin{equation}
+x_s\given(z_s=1,\omega)\ \sim\ \Norm\!\big(\mu\,\chi(\omega),\,\sigma^2\big),\qquad
+x_s\given(z_s=0)\ \sim\ \Norm(0,\sigma^2),
+\label{eq:content}
+\end{equation}
+where $\chi(\mathsf A)=+1$, $\chi(\mathsf B)=-1$, and $\mu>0$. A productive step ($z_s=1$) therefore delivers a draw whose \emph{sign} is informative about the answer, while an unproductive step ($z_s=0$) delivers mean-zero noise\footnote{It is also possible to let $x_s\given(z_s=0)\ \sim\ \Norm(-\mu\chi(\omega),\sigma^2)$, we assume a mean-zero noise for simplicity. The prediction will be changed if it is not mean-zero, which will be resolved in the later stage.}.  The agent's information at the end of step $s$ is the filtration generated by $h_s\eqdef(z_1,x_1,\dots,z_s,x_s)$.
+ 
+%==================================================================
+\subsection{Sampling and filtering}\label{sec:sampling-filtering}
+%==================================================================
+ 
+
+Two sufficient statistics jointly summarize $h_s$ and separate along the two
+inference problems that the agent faces as shown in Figure
+\ref{fig:cognitive_process}. The \emph{sampling layer} $y_s^\alpha$ is a
+drift-diffusion accumulator with selective gain
+\parencite{ratcliff_comparison_2004,bogacz_physics_2006}. The
+\emph{filtering layer} $p_s$ tracks the latent productivity state and governs
+whether the agent buys another step. The resulting problem is one of optimally
+timing a choice in the sense of \textcite{fudenberg_speed_2018}.
+
+\begin{figure}[!ht]
+\centering
+
+\definecolor{stateblue}{RGB}{54,91,140}
+\definecolor{signalblue}{RGB}{225,237,249}
+\definecolor{answergreen}{RGB}{62,122,92}
+\definecolor{softgreen}{RGB}{232,244,237}
+\definecolor{filterorange}{RGB}{176,108,43}
+\definecolor{softorange}{RGB}{252,239,222}
+\definecolor{decisiongray}{RGB}{75,75,75}
+\definecolor{softgray}{RGB}{243,243,243}
+
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    font=\small,
+    box/.style={draw, line width=0.8pt, rounded corners=2mm,
+                align=center, inner sep=6pt},
+    latent/.style={box, draw=stateblue, dashed, fill=signalblue,
+                   text width=3.0cm},
+    answer/.style={box, draw=answergreen, fill=softgreen,
+                   text width=4.0cm},
+    filter/.style={box, draw=filterorange, fill=softorange,
+                   text width=4.0cm},
+    decide/.style={box, draw=decisiongray, fill=softgray,
+                   text width=3.0cm},
+    act/.style={box, draw=answergreen, fill=softgreen,
+                text width=2.9cm},
+    arrow/.style={-{Stealth[length=2.6mm,width=1.9mm]},
+                  line width=0.8pt, draw=decisiongray},
+    feedback/.style={arrow, dashed, draw=stateblue, rounded corners=3mm},
+    lab/.style={fill=white, inner sep=1.5pt, font=\footnotesize,
+                text=decisiongray}
+]
+
+\node[latent] (state) at (0,0)
+    {\textbf{Latent \\ productivity}\\[1mm]
+     $\theta_s\in\{H,L\}$\\[0.5mm]
+     {\footnotesize Markov process \\ $(\phi_H,  \phi_L)$}};
+
+\node[answer] (sampling) at (5.2,1.6)
+    {\textbf{Sampling layer}\\[1mm]
+     $\widetilde x_s=\big[z_s+\alpha(1-z_s)\big]x_s$\\[0.5mm]
+     $y_s^\alpha=y_{s-1}^\alpha+\widetilde x_s$\\[0.5mm]
+     {\footnotesize \emph{Behavioral Assumption \ref{bva:irrelevance}} }};
+
+\node[filter] (filtering) at (5.2,-1.6)
+    {\textbf{Filtering filter}\\[1mm]
+     $\widehat p\,'_s=\bar\nu+\lambda(\widehat p_s-\bar\nu)$\\[0.5mm]
+     update on $z_s$: $\widehat\Lambda_z=\Lambda_z^{\,\gamma}$\\[0.5mm]
+     {\footnotesize \emph{Behavioral Assumption \ref{ass:cons}} }};
+
+\node[decide] (stopping) at (10.0,0)
+    {\textbf{Stopping rule}\\[1mm]
+     continue iff\\[0.5mm]
+     $\widehat p\,'_s\ge\bar p_\alpha(y_s^\alpha,q_s^\alpha)$};
+
+\node[act] (choice) at (13.7,0)
+    {\textbf{Action}\\[1mm]
+     $a_\tau=\mathsf A\iff y_\tau^\alpha>0$};
+
+\draw[arrow] ([yshift=2.5mm]state.east)
+    -- node[lab, pos=0.45] {$x_s$} (sampling.west);
+\draw[arrow] ([yshift=-2.5mm]state.east)
+    -- node[lab, pos=0.45] {$z_s$} (filtering.west);
+\draw[arrow] (sampling.east)
+    -- node[lab, pos=0.5] {$q_s^\alpha$} ([yshift=4mm]stopping.west);
+\draw[arrow] (filtering.east)
+    -- node[lab, pos=0.5] {$\widehat p\,'_s$} ([yshift=-4mm]stopping.west);
+\draw[arrow] (stopping.east) -- node[lab] {stop} (choice.west);
+\draw[feedback] (stopping.south) -- ++(0,-2.6)
+    -| node[lab, pos=0.25] {continue: pay $c$ and start step $s+1$}
+    (state.south);
+
+\end{tikzpicture}
+}%
+
+\caption{Two-layer deliberation. The latent state governs whether a step is
+productive. The answer layer accumulates content with leakage $\alpha$; the
+filtering layer tracks productivity with conservatism $\gamma$. The stopping
+rule compares predicted productivity with a threshold that depends on the
+accumulated answer.}
+\label{fig:cognitive_process}
+\end{figure} 
+\paragraph{Sampling layer (the answer/choice).} The sampling layer decides what evidence is accumulated and how it works. We place a behavioral bias such that people often retain or weight irrelevant information during information acquisition.
+
+\begin{bias}[Dilution effect]\label{bva:irrelevance}
+    
+Recognition that a thought was
+unproductive need not remove its content from the answer completely. Let
+\begin{equation}
+\widetilde x_s\eqdef\big[z_s+\alpha(1-z_s)\big]x_s,
+\qquad
+y_s^\alpha\eqdef y_{s-1}^\alpha+\widetilde x_s,
+\qquad y_0^\alpha=0,
+\label{eq:leakage}
+\end{equation}
+where $\alpha\in[0,1]$ is the \emph{null-content leakage}.
+\end{bias}
+ 
+\noindent Behavioral Assumption \ref{bva:irrelevance} is the dilution effect. It suggests two different responses to two types of signals. A productive content
+enters with unit weight. A null content enters with weight $\alpha$. Irrelevant evidence is attenuated rather than
+randomly retained or discarded \parencite{nisbett_dilution_1981}. This is an underinference about the productivity indicator $z$; given that they received a diagnostic bad signal, they failed to systematically discard the useless signal.
+
+Let $N_s\eqdef\sum_{t\le s}z_t$ be the number of productive steps. Conditional
+on $(\omega,N_s)$,
+\begin{equation}
+y_s^\alpha
+\sim
+\Norm\!\left(
+\mu\chi(\omega)N_s,
+\sigma^2D_s^\alpha
+\right),
+\qquad
+D_s^\alpha\eqdef N_s+\alpha^2(s-N_s).
+\label{eq:leakage-law}
+\end{equation}
+Only productive steps contribute to the drift. Productive steps contribute
+unit variance, whereas a null step contributes $\alpha^2\sigma^2$. Conditional
+accuracy is therefore
+\begin{equation}
+\Prob(a_s=\omega\given\omega,N_s)
+=
+\Phi\!\left(\frac{\mu}{\sigma}\xi_s^\alpha\right),
+\qquad
+\xi_s^\alpha\eqdef
+\frac{N_s}{\sqrt{N_s+\alpha^2(s-N_s)}}.
+\label{eq:leakage-snr}
+\end{equation}
+A productive step raises $\xi_s^\alpha$. A null step lowers it when
+$\alpha>0$ and leaves it unchanged when $\alpha=0$.
+
+The accumulator induces a confidence in $\mathsf A$,
+\[
+q_s^\alpha\eqdef
+\flog\!\Big(\tfrac{2\mu}{\sigma^2}y_s^\alpha\Big),
+\qquad
+\flog(x)\eqdef\frac{1}{1+\exp({-x})}.
+\]
+
+Due to the goal-irrelevant encoding, the accumulator is not a perfect Bayesian reasoner if $\alpha \in (0,1]$. If $\alpha = 1$, the sampling layer never drops irrelevant signals and incorporates all noise. If $\alpha = 0$, the sampling layer is a perfect Bayesian reasoner, and the belief held reads $\pi_s = \Prob (\omega = \mathsf A\mid h_s)=\mathsf L \left( \frac{2\mu}{\sigma^2} \sum_{t\le s} z_tx_t \right).$
+
+The choice is read off via the sign rule
+\[
+a_s=\mathsf A\iff y_s^\alpha>0,
+\]
+with the null-probability tie resolved to $\mathsf B$.
+
+\begin{assumption}[Accumulator commitment]\label{ass:commit}
+At any stopping time $\tau$, the action is generated by the accumulator's choice rule:
+$a_\tau=\mathsf A\iff y_\tau^\alpha>0$. The leakage parameter $\alpha$ is separable and only exists in the sampling layer.
+\end{assumption}
+
+The assumption preserves the separation between the two layers. The indicator
+$z_s$ is used to assess whether reasoning remains productive, while the content
+$x_s$ may still enter the answer after being classified as null. Evidence on
+working-memory access and distractor filtering supports this distinction and
+also suggests substantial individual heterogeneity in filtering efficiency
+\parencite{vogel_neural_2005,mcnab_prefrontal_2008}.
+
+
+ 
+\paragraph{Filtering layer (the productivity state).} Each time the agent receives the signal, she knows whether it is an informative one. She has to infer from this signal how informative the next step in thinking will be, as she must decide between making a decision now based on the evidence accumulated from the sampling layer or continuing to think for another step. Let $p_s\eqdef\Prob(\theta_s=H\given h_s)
+$
+be the posterior probability of the latent state. The DM's prediction for the next step's probability of $H$ is:
+\[ 
+p'_s\eqdef\Prob(\theta_{s+1}=H\given h_s)=(1-\phi_H)p_s+\phi_L(1-p_s)=\bar\nu+\lambda\,(p_s-\bar\nu),
+\]
+also followed by an update on the observed indicator $z_{s+1}$. We can also rewrite this in the odds form of $O\eqdef p/(1-p)$,
+\begin{equation}
+\frac{p_{s+1}}{1-p_{s+1}}=\Lambda_{z_{s+1}}\cdot\frac{p'_s}{1-p'_s}
+=\Lambda_{z_{s+1}}\,\kappa(p_s)\,\frac{p_s}{1-p_s},
+\label{eq:filter}
+\end{equation}
+where the likelihood ratios and the Markov correction are
+\[
+\Lambda_{z=0}=\frac{1-\rho_H}{1-\rho_L}<1,\qquad
+\Lambda_{z=1}=\frac{\rho_H}{\rho_L}>1,\qquad
+\kappa(p)\eqdef\frac{(1-p)\big[(1-\phi_H)p+\phi_L(1-p)\big]}{p\big[\phi_H p+(1-\phi_L)(1-p)\big]}.
+\]
+The factor $\kappa$ summarizes the belief adjustment due to the Markov transition. The predictive step sends $p$ to $p'=\bar\nu+\lambda(p-\bar\nu)$, that is, the deviations from the stationary probability $\bar\nu$ are shrunk by the factor $|\lambda|$. A more volatile chain therefore pulls beliefs back toward $\bar\nu$ more strongly, making recent observations less informative about the current productivity state.
+
+ 
+%==================================================================
+\subsection{The decision problem}
+%==================================================================
+ 
+The agent chooses a stopping time $\tau$ adapted to $h_s$ to maximize expected
+accuracy net of a constant per-step cost $c>0$:
+\[
+\max_{\tau}\ \E\!\left[\,u(a_\tau,\omega)-c\,\tau\,\right].
+\]
+Let $V_s^\alpha$ denote the value of holding the option to continue at step
+$s$. Bellman's principle gives
+\begin{equation}
+V_s^\alpha
+=\max\Big\{U_s^\alpha,\ -c+\E[V_{s+1}^\alpha\given h_s]\Big\}.
+\label{eq:bellman}
+\end{equation}
+
+The first term is the value of stopping now. Under
+Assumption~\ref{ass:commit} the answer at a stop is pinned down by the sign of
+$y_s^\alpha$, so the stopping value is
+\begin{equation}
+U_s^{q}\eqdef q_s^\alpha\,\mathbf 1\{y_s^\alpha>0\}
++(1-q_s^\alpha)\,\mathbf 1\{y_s^\alpha\le 0\}
+=\max\{q_s^\alpha,1-q_s^\alpha\}
+=\flog\!\Big(\tfrac{2\mu}{\sigma^2}\lvert y_s^\alpha\rvert\Big),
+\label{eq:stopvalue}
+\end{equation}
+which makes the Bellman recursion \eqref{eq:bellman} agree term by term with
+the objective. $U_s^q \ge 1/2$. 
+ 
+Define the \emph{marginal revenue of thinking}, conditional on the
+productivity state of the next step and then averaged over the
+predictive belief to be
+\[
+m_s^\alpha(\theta)
+\eqdef
+\E\!\big[U_{s+1}^\alpha-U_s^\alpha
+\given\theta_{s+1}=\theta,h_s\big],
+\qquad
+M_s^\alpha
+\eqdef
+p'_s m_s^\alpha(H)+(1-p'_s)m_s^\alpha(L),
+\]
+where $p'_s=\bar\nu+\lambda(p_s-\bar\nu)$ is the predictive belief of the
+filtering layer.
+ 
+ 
+Fix $h_s$ and write $y=y_s^\alpha$ and $q=q_s$. The expected one-step
+accuracy after a productive draw and after a null draw is
+\begin{align}
+G_1^\alpha(y,q)
+&\eqdef
+q\Phi\!\left(\frac{y+\mu}{\sigma}\right)
++(1-q)\left[1-\Phi\!\left(\frac{y-\mu}{\sigma}\right)\right],
+\label{eq:G1-alpha}\\
+G_0^\alpha(y,q)
+&\eqdef
+q\Phi\!\left(\frac{y}{\alpha\sigma}\right)
++(1-q)\left[1-\Phi\!\left(\frac{y}{\alpha\sigma}\right)\right]
+\quad\text{for }\alpha>0,
+\label{eq:G0-alpha}
+\end{align}
+with $G_0^0(y,q)=U_s^0$. The productive draw is not attenuated, whereas a
+null draw has a variance $\alpha^2\sigma^2$.
+
+\begin{lemma}[Productivity dominance on the continuation region]\label{lem:dominance}
+Fix $\alpha\in[0,1]$ and a history with statistics $(y,q)$. If
+$G_1^\alpha(y,q)\le G_0^\alpha(y,q)$, then $M_s^\alpha<c$ for every
+predictive belief $p'_s\in[0,1]$. Consequently, at every state where
+continuation is weakly optimal under the one-step rule,
+$G_1^\alpha(y,q)>G_0^\alpha(y,q)$.
+\end{lemma}
+
+\begin{psketch}
+    Suppress the arguments $(y,q)$. Under the accumulator's subjective measure,
+the expected stopping value after a draw of type $z_{s+1}=z$ is
+$G_z^\alpha$. Conditional on $\theta_{s+1}=\theta$, the draw is productive
+with probability $\rho_\theta$, so
+$m_s^\alpha(\theta)=\rho_\theta G_1^\alpha+(1-\rho_\theta)G_0^\alpha
+-U_s^\alpha$. Averaging over the predictive belief,
+\[
+M_s^\alpha
+=\bar\rho(p'_s)\,G_1^\alpha+\big(1-\bar\rho(p'_s)\big)\,G_0^\alpha
+-U_s^\alpha,
+\qquad
+\bar\rho(p')\eqdef p'\rho_H+(1-p')\rho_L\in[\rho_L,\rho_H].
+\]
+Next, $G_0^\alpha\le U_s^\alpha$. For $\alpha>0$, $G_0^\alpha$ is a convex
+combination of $q$ and $1-q$ with weights $\Phi(y/\alpha\sigma)$ and
+$1-\Phi(y/\alpha\sigma)$, hence bounded by
+$\max\{q,1-q\}=U_s^\alpha$; for $\alpha=0$, $G_0^0=U_s^0$ by definition.
+A null draw adds no information and can only put the sign of the
+accumulator at risk.
+
+If $G_1^\alpha\le G_0^\alpha$, then $M_s^\alpha$ is a convex combination of
+two terms bounded by $G_0^\alpha$, so
+$M_s^\alpha\le G_0^\alpha-U_s^\alpha\le 0<c$ for every $p'_s\in[0,1]$.
+The second claim is the contrapositive: continuation weakly optimal under
+the one-step rule requires $M_s^\alpha\ge c>0$, which forces
+$G_1^\alpha>G_0^\alpha$.
+\end{psketch}
+
+
+This condition says that a productive next thought has greater expected answer
+value than a partially retained null thought. It is the regularity condition
+needed for productivity beliefs to order the value of continuation.
+
+\begin{lemma}[Monotone stopping]\label{lem:threshold}
+Under Lemma~\ref{lem:dominance}:
+\begin{enumerate}[label=(\roman*)]
+\item $m_s^\alpha(H)-m_s^\alpha(L)
+=(\rho_H-\rho_L)(G_1^\alpha-G_0^\alpha)>0,$
+so $M_s^\alpha$ is strictly increasing in $p'_s$ and therefore in $p_s$.
+\item Suppose the one-step look-ahead stopping set
+$\{M_s^\alpha<c\}$ is absorbing for the joint process
+$(p'_s,y_s^\alpha,q_s)$.\footnote{In the sense of
+\textcite{ross_infinitesimal_1971}: once continuation ceases to be worthwhile,
+the process remains in the stopping set at every subsequent step.} Then the
+OSLA rule is optimal, and there is a threshold function
+$\bar p_\alpha(y,q)\in[0,1]$ such that it is optimal to continue iff $p'_s\ge\bar p_\alpha(y_s^\alpha,q_s).$
+The optimal stopping step is
+\[
+s^{**}_\alpha
+=\min\{s:M_s^\alpha<c\}
+=\min\{s:p'_s<\bar p_\alpha(y_s^\alpha,q_s)\}.
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{psketch}
+    Part (i). By Lemma \ref{lem:dominance}, since $0 < \rho_L < \rho_H < 1$, it is self-evident that $(\rho_H-\rho_L)(G_1^\alpha-G_0^\alpha)>0$. $M_s^\alpha$ can be expanded to $p_s'(m_s^\alpha(H) - m_s^\alpha (L)) + m_s^\alpha(L)$. Since $m_s^\alpha(H) - m_s^\alpha (L) > 0$, this function is strictly increasing in $p_s'$. Since $\lambda > 0$, $p_s'$ is increasing in $p_s$. Thus, $M_s^\alpha$ is increasing in $p_s'$ and $p_s$.
+
+    Part (ii). For the proof of OSLA rule is optimal, please refer
+\textcite{ross_infinitesimal_1971}. Hence
+$s^{**}_\alpha=\min\{s:M_s^\alpha<c\}$. The threshold form follows from Part (i). Fix $(y,q)$. Since
+$M_s^\alpha$ is continuous and strictly increasing in $p'_s$, the
+continuation set $\{p':M^\alpha(p',y,q)\ge c\}$ is an upper interval in
+$[0,1]$. Define
+\[
+\bar p_\alpha(y,q)\eqdef\inf\{p'\in[0,1]:M^\alpha(p',y,q)\ge c\},
+\]
+with $\bar p_\alpha=1$ when the set is empty. Then continuation is optimal
+iff $p'_s\ge\bar p_\alpha(y_s^\alpha,q_s)$, and the two representations of
+$s^{**}_\alpha$ coincide.
+\end{psketch}
+
+The intuition of this lemma is that continuation is more valuable when the next step is more likely to be
+productive. Final accuracy is determined by the leaky signal-to-noise ratio in
+\eqref{eq:leakage-snr}.
+
+ %==================================================================
+\subsection{Conservatism and biased filtering}
+%==================================================================
+
+The productivities $(\rho_H,\rho_L)$ are beliefs about how likely a thought is to bear fruit. A large literature on belief
+updating finds that people revise such beliefs in the right direction but with insufficient
+strength (underinfer) and do so more when the signal is more diagnostic
+\parencite{phillips_conservatism_1966, benjamin_chapter_2019, aydogan_how_2025, augenblick_overinference_2025}.
+We build conservatism into the filtering recursion \eqref{eq:filter}.
+
+\begin{bias}[Conservatism]\label{ass:cons}
+The agent runs the filter \eqref{eq:filter} with each likelihood ratio raised to a power
+$\gamma\in(0,1)$,
+\[
+\widehat\Lambda_z=\Lambda_z^{\,\gamma},
+\qquad\text{equivalently}\quad
+\operatorname{logit}(\widehat p_{s+1})=\gamma\,\ln\Lambda_{z_{s+1}}+\operatorname{logit}(\widehat p_s'),
+\]
+where $\widehat p_s'=\bar\nu+\lambda(\widehat p_s-\bar\nu)$ is the predictive step and $\operatorname{logit}(p)=\ln (p/(1-p))$. 
+\end{bias}
+In the Behavioral Assumption \ref{ass:cons}, the case
+$\gamma=1$ is the Bayesian filter; $\gamma<1$ compresses every likelihood ratio toward $1$
+and dilutes each update. We allow some functions such that $f: (\rho_H,\rho_L) \mapsto \gamma$, with more diagnostic signals more strongly underinferred, in line with Stylized Fact~6 of
+\textcite{benjamin_chapter_2019}.
+
+This is the classic reduced form of underinference
+\parencite{phillips_conservatism_1966,grether_bayes_1980}. The likelihood ratio
+attached to a null, the event that drives the relevant downcrossing, becomes
+\[
+\widehat\Lambda_0=\Lambda_0^{\,\gamma}\in(\Lambda_0,1),
+\]
+so the agent still updates downward after a null, but by too little. Throughout we write the
+size of the bias as
+\[
+\beta\eqdef\ln\widehat\Lambda_0-\ln\Lambda_0=(1-\gamma)\,\lvert\ln\Lambda_0\rvert>0,
+\]
+which is increasing in conservatism ($\gamma\downarrow$) and in the diagnosticity of the
+signal.
+
+Symmetrically, after a productive signal $\widehat\Lambda_1=\Lambda_1^{\gamma}\in(1,\Lambda_1)$,
+the agent updates upward, but again too weakly. Conservatism compresses both 
+likelihood ratios toward $1$, so every update is attenuated.
+
+The distortion acts on belief formation and is
+thus conservatism in the sense of \textcite{benjamin_chapter_2019}\footnote{This is not probability weighting, which concerns how beliefs are used in choice
+\parencite[see, ][\S5.3, fn.~56]{benjamin_chapter_2019}.}. With $\gamma<1$ constant, the filter
+underinfers from every signal; restricting attention to diagnostic tasks reproduces
+the underinference-from-strong-signals pattern of \textcite{augenblick_overinference_2025}.
+
+
+ 
+%==================================================================
+\section{Excess reasoning and its effect to accuracy}
+%==================================================================
+
+
+\subsection{Conservatism leads to excess reasoning}
+Because $M_s^\alpha$ is increasing in $p_s$ under
+Lemma~\ref{lem:dominance} and \ref{lem:threshold}, a conservative agent who overstates
+productivity on the stopping-relevant path also overstates the value of another
+thought. Let $\widehat s_\alpha$ denote her actual stopping step.
+
+\begin{definition}[Biased stopping rule]\label{def:biasedstop}
+The conservative agent applies the threshold policy of
+Lemma~\ref{lem:threshold} with her distorted belief. She continues to reason at step $s$ iff
+$\widehat p\,'_s\ge\bar p_\alpha(y_s^\alpha,q_s)$, where
+$\widehat p\,'_s=\bar\nu+\lambda(\widehat p_s-\bar\nu)$, and stops at
+\[
+\widehat s_\alpha
+\eqdef
+\min\{s:\widehat p\,'_s<\bar p_\alpha(y_s^\alpha,q_s)\}.
+\]
+\end{definition}
+
+ 
+\begin{proposition}[Late stopping]\label{prop:late}
+Fix $\alpha\in[0,1]$ such that Lemma~\ref{lem:threshold}(ii) applies. For
+$\gamma\in(0,1]$, let $p_s^{\prime,\gamma}$ denote the predictive productivity
+belief generated from the indicator history $(z_1,\dots,z_s)$ by the conservatism parameter $\gamma$, with $p_s^{\prime,1}=p'_s$. Since the
+signal process $(z_t,x_t)_{t\ge1}$ is exogenous, all objects below are defined
+on the same path. Set
+\[
+s(\alpha,\gamma)\eqdef
+\min\big\{s:\,p_s^{\prime,\gamma}<\bar p_\alpha(y_s^\alpha,q_s)\big\}.
+\]
+Fix $\gamma\in(0,1)$ and suppose that on the realized path $p_s^{\prime,\gamma}\ \ge\ p_s^{\prime,1}
+\quad\text{for all }s\le s(\alpha,1).$
+Then $s(\alpha,\gamma)\ge s(\alpha,1)$.
+\end{proposition}
+
+\begin{psketch}
+    Suppose a realized path such that $p_s^{\prime,\gamma}\ \ge\ p_s^{\prime,1}$. That is, a line of reasoning that has not yet touched the optimal stopping step $s(\alpha,1)$. Construct two decision makers with conservatism and without. Since $\alpha$ is fixed, two agents' optimal stopping threshold is the same. Since $\gamma < 1$, then any new signal coming that draws $p_s'$ down is slower than the benchmark $\gamma = 1$. Therefore, it takes more steps for a conservative person to reach the stopping threshold. Thus, there is a late stopping.
+\end{psketch}
+
+
+For a fixed $\alpha$, the threshold is common to the Bayesian and conservative
+agents; only their productivity beliefs differ. If the conservative belief
+weakly dominates the Bayesian belief before the Bayesian stop, it cannot cross
+the common threshold first.
+
+
+
+The proposition applies to stopping-relevant
+downward histories: when the cutoff lies below the prior or stationary
+productivity belief, likelihood-ratio compression keeps the perceived
+productivity closer to that reference point and delays the first downcrossing.
+Leakage changes the common cutoff and therefore the length of the excess
+window, but it does not by itself create the belief gap.
+ 
+
+
+\begin{proposition}[Leakage and the perceived value of thinking]\label{prop:leaknaive}
+Under the naive valuation $U^q$:
+\begin{enumerate}[label=(\roman*)]
+\item At any state $(y,p')$ with $y\neq0$, $M^{q,\alpha}$ is strictly
+decreasing in $\alpha$, and the threshold $\bar p^q_\alpha(y)$ is increasing
+in $\alpha$.
+\item On any history with $z_t=0$ for all $t\le s$,
+$M_t^{q,\alpha}\le M_t^{q,0}$ for every predictive belief, strictly whenever
+$y_t^\alpha\neq0$; hence $s(\alpha,\gamma)\le s(0,\gamma)$ pathwise, for every
+$\gamma\in(0,1]$.
+\item Across arbitrary histories, $s(\alpha,\gamma)$ and $s(0,\gamma)$ admit
+no general ordering.
+\end{enumerate}
+\end{proposition}
+\begin{psketch}
+See \hyperref[proof:leaknaive]{appendix}.
+\end{psketch}
+
+Overthinking is therefore defined within a leakage level $\alpha$, as $\widehat s_\alpha-s^{**}_\alpha$. Across leakage levels, stopping times admit
+no general ordering. Leakage enters the perceived value of thinking only through $G_0^\alpha$, and since the accumulator confidence always aligns with the current sign, a retained null draw is perceived as pure risk to a favored answer: $M^{q,\alpha}$ decreases in $\alpha$ at every state (Proposition~\ref{prop:leaknaive}(i)). In stuck histories, a person with leakage has higher confidence than the Bayesian benchmark because it incorporates more content; thus, it stops earlier than the Bayesian benchmark(Proposition~\ref{prop:leaknaive}(ii)). However, note that the levels of decision accuracy for both agents are the same (1/2) because all signals received are useless. On general
+histories, the same contamination can instead deflate confidence by pulling $y^\alpha$ toward zero and delaying the stop, so no pathwise ordering holds
+(Proposition~\ref{prop:leaknaive}(iii)).
+
+%==================================================================
+
+
+\subsection{Accuracy of the decision}
+
+Excess reasoning buys additional draws. Whether these draws improve the answer
+depends on how often they are productive and how much null content enters the
+accumulator. Define the accuracy gap
+\begin{equation}
+\Delta_\alpha(v)
+\eqdef
+\Prob(a_{s^{**}_\alpha}=\omega)
+-
+\Prob(a_{\widehat s_\alpha}=\omega).
+\label{eq:accuracy-gap-alpha}
+\end{equation}
+A positive gap means that conservatism lowers accuracy; a negative gap means
+that the additional steps improve it.
+
+We vary volatility $v=\phi_H+\phi_L\in(0,1]$ while holding the stationary mix
+$\bar\nu=\phi_L/v$ fixed. Let
+\[
+\bar\rho\eqdef\bar\nu\rho_H+(1-\bar\nu)\rho_L
+\]
+be the stationary productivity rate. For $e_\alpha
+\eqdef\widehat s_\alpha-s^{**}_\alpha>0$, define
+\begin{align}
+\bar r_\alpha^*(v)
+&\eqdef
+\frac{\E[N_{s^{**}_\alpha}]}{\E[s^{**}_\alpha]},
+&
+r_\alpha^+(v)
+&\eqdef
+\frac{\E[N_{\widehat s_\alpha}-N_{s^{**}_\alpha}]}
+{\E[\widehat s_\alpha-s^{**}_\alpha]}.
+\label{eq:rates-alpha}
+\end{align}
+The first is the cumulative productivity rate at the Bayesian stop. The second
+is the productivity rate of signals over the excess window. We now show that the productivity rate of the signals over the excess window actually determines the accuracy for overthinking agents.
+
+\begin{lemma}[Rule of accuracy]
+\label{lem:leakage-rule}
+Suppose $N_{s_\alpha^{**}}>0$. Denote $S=s_\alpha^{**},
+e=\widehat s_\alpha-S>0,
+r=N_S/S,
+r^+=(N_{\widehat s_\alpha}-N_S)/e,
+x=e/S.$
+Also define $d_\alpha(r)=\alpha^2+(1-\alpha^2)r$ and $T_\alpha(r) = \alpha^2 r / (\alpha^2 + d_\alpha (r)).$
+Then $\xi_{\widehat s_\alpha}^\alpha>\xi_S^\alpha$
+if and only if
+\begin{equation}
+r^+>
+\frac{2T_\alpha(r)}
+{
+1+\sqrt{
+1+
+4x\frac{T_\alpha(r)}{r}
+\left(1-\frac{T_\alpha(r)}{r}\right)
+}
+}.
+\label{eq:exact-leakage-threshold}
+\end{equation}
+
+For a short excess window, $x=e/S\to0$, this reduces to
+\begin{equation}
+r^+>
+\frac{\alpha^2r}{
+2\alpha^2+(1-\alpha^2)r
+}.
+\label{eq:leakage-threshold}
+\end{equation}
+\end{lemma}
+Recall that $\xi_s^\alpha\eqdef
+\frac{N_s}{\sqrt{N_s+\alpha^2(s-N_s)}}$ is from Equation (\ref{eq:leakage-snr}) and it determines the probability of choosing the correct answer. Equation~\eqref{eq:leakage-threshold} separates the two forces. A productive
+excess step adds drift and variance. A null excess step adds only
+$\alpha^2\sigma^2$ to the variance because it is partly discarded. When $\alpha = 1$, the condition reduces to $r^+>1/2$; that is, if the decision maker never discards uninformative signals, the average productivity of the excess signals must be at least $1/2$ so that overthinking does not hurt decision accuracy. Under perfect filtering, i.e., $\alpha=0$, null steps do not change
+the answer, so additional reasoning is beneficial whenever it produces at
+least one new signal and is otherwise neutral.
+
+We now extend last lemma to a more tractable properties of the cognitive question, the volatility.
+
+\begin{lemma}[Excess-window productivity]\label{lem:rplus}
+Let
+\[
+q_\alpha(v)
+\eqdef
+\frac{
+\E\!\left[
+\sum_{t=s^{**}_\alpha+1}^{\widehat s_\alpha}
+\mathbf 1\{\theta_t=H\}
+\right]
+}{
+\E[\widehat s_\alpha-s^{**}_\alpha]
+}.
+\]
+Then the productivity rate in the excess window is $r_\alpha^+(v)
+=
+\rho_L+(\rho_H-\rho_L)q_\alpha(v).$
+Fix a stopping state with $p_S=\Pr(\theta_S=H\mid h_S)<\bar\nu$
+and an excess window of length $e$. The expected share of high-productivity
+states in this window is
+\[
+q_e(v\mid p_S)
+=
+\bar\nu+
+(p_S-\bar\nu)
+\frac{1}{e}\sum_{k=1}^{e}(1-v)^k.
+\]
+It is strictly increasing in $v$, with two endpoints $q_e(0^+\mid p_S)=p_S, 
+q_e(1^-\mid p_S)=\bar\nu.$
+Consequently, $r_e^+(0^+\mid p_S)
+=
+\rho_L+(\rho_H-\rho_L)p_S,
+r_e^+(1^-\mid p_S)
+=
+\bar\rho.$
+\end{lemma}
+Lemma~\ref{lem:rplus} describes how volatility changes the productivity of
+the excess window and how it indirectly affects accuracy. Because stopping selects states with productivity beliefs
+below the stationary level, higher volatility ($v\uparrow1$) makes a return to the
+high-productivity state more likely. In the persistent limit ($v \downarrow 0$), the excess window can either result in all fruitful outcomes $H,H,...$ or all useless results $L,L,...$. Denote paths that remain in
+the high state contribute with probability $p_S$. When the stopping belief is
+close to zero, the lower endpoint is approximately $\rho_L$. At the
+i.i.d. limit, the high-state share approaches its stationary value
+$\bar\nu$, and the productivity rate approaches $\bar\rho$.
+
+\begin{proposition}[The i.i.d.\ endpoint]\label{prop:iid}
+At $v=1$ the persistence is $\lambda=0$, so the predictive belief satisfies
+$p_s^{\prime,\gamma}=\bar\nu$ after every history and for every
+$\gamma\in(0,1]$. The filtering distortion is decision-irrelevant:
+$\widehat s_\alpha=s^{**}_\alpha$ pathwise, and $\Delta_\alpha(1)=0$ for every
+$\alpha\in[0,1]$.
+\end{proposition}
+
+
+This proposition argues the characteristics of decision making under a fully volatile question. Firstly, for a question where $v = 1$, stopping earlier or later does not make a difference. This indicates that when the problem's states are i.i.d. with each other, the belief will converge to $\bar\nu$ very quickly. In this case, the history $h_s$ does not provide any information about what will happen for inference.
+
+
+
+\begin{theorem}[Volatility-driven accuracy reversal]\label{thm:reversal}
+Suppose the relevant productivity rates are continuous in $v$. Define $r_{\alpha,0}^+
+=
+\rho_L+(\rho_H-\rho_L)q_{\alpha,0}.$
+If $r_{\alpha,0}^+
+<
+T_\alpha\!\big(\bar r_\alpha^*(0^+)\big),$
+then excess reasoning is harmful for sufficiently low volatility. If, in
+addition, $\lim_{v\to1^-}
+\left[
+r_\alpha^+(v)
+-
+T_\alpha\!\big(\bar r_\alpha^*(v)\big)
+\right]>0,$
+then excess reasoning is beneficial for volatility sufficiently close to
+one, and there exists at least one $v^\star(\alpha)\in(0,1)$ at which the
+accuracy effect changes sign.
+\end{theorem}
+
+Theorem~\ref{thm:reversal} formalizes the trade-off between additional
+sampling and noise dilution. Excess reasoning reduces accuracy when the
+productivity rate in the excess window falls below the leakage-adjusted
+threshold determined by the evidence accumulated at the benchmark stop.
+Under the low-volatility condition in the theorem, the low-productivity
+state selected at the benchmark stop tends to persist, making excess
+reasoning harmful. If the high-volatility condition also holds, the excess
+window becomes sufficiently productive to improve accuracy as the process
+approaches the i.i.d.\ limit. Hence, the effect of overthinking is not
+uniform: it depends on task volatility, null-content leakage, and the
+composition of the excess-reasoning window.
+
+\begin{corollary}[Perfect filtering]\label{cor:alpha0}
+Suppose Proposition~\ref{prop:late} applies at $\alpha=0$, so that
+$\widehat s_0\ge s_0^{**}$. Then $\Delta_0(v)\le0.$
+Under perfect filtering, null thoughts do not enter the answer accumulator,
+whereas productive thoughts provide additional Bayesian information.
+Consequently, excess reasoning may waste time but cannot reduce expected
+accuracy.
+\end{corollary}
+
+Corollary~\ref{cor:alpha0} separates biased stopping from contamination of
+the final answer. When $\alpha=0$, null content is completely excluded from
+the answer accumulator. And if additionally $\gamma=1$, the decision maker is a Bayesianist and thus does not overthink relative to the
+benchmark. If instead $\gamma<1$, conservatism in the productivity filter may
+still delay stopping because the decision maker underreacts to null
+productivity signals. Such excess reasoning cannot reduce expected accuracy:
+null steps leave the answer accumulator unchanged, while productive steps add
+Bayesian information. Perfect content filtering, therefore, does not eliminate
+the possibility of overthinking, but it eliminates its dilution. Overthinking may still waste deliberation costs and may weakly improve
+decision accuracy.
+
+\begin{corollary}[Critical leakage at low volatility]
+\label{cor:alphacrit}
+Define the productivity rate in the low-volatility excess window as $R_{\alpha,0}
+\eqdef
+r_\alpha^+(0^+)
+=
+\rho_L+(\rho_H-\rho_L)q_{\alpha,0}.$
+By theorem \ref{thm:reversal}, excess reasoning is harmful at a sufficiently low level of volatility if and only if
+\[
+R_{\alpha,0}
+<
+T_\alpha(r_{\alpha,0}^*)
+=
+\frac{
+\alpha^2r_{\alpha,0}^*
+}{
+2\alpha^2+(1-\alpha^2)r_{\alpha,0}^*
+}.
+\]
+
+Holding $R_{\alpha,0}=R_0$ and $r_{\alpha,0}^*=r_0^*$ fixed, with
+$r_0^*>2R_0$, this condition is equivalent to
+\[
+\alpha>\left[
+\frac{
+R_0r_0^*
+}{
+r_0^*(1+R_0)-2R_0
+}
+\right]^{1/2}.
+\]
+
+\end{corollary}
+
+Corollary~\ref{cor:alphacrit} translates the low-volatility accuracy
+condition in Theorem~\ref{thm:reversal} into a threshold for null-content
+leakage. Whereas the theorem characterizes harmful overthinking in terms of
+the productivity of the excess window, the corollary shows that, holding the
+relevant productivity rates fixed, overthinking reduces decision accuracy if
+and only if $\alpha$ exceeds that threshold. Below this threshold, null
+content is filtered sufficiently well for the additional productive thoughts
+to offset dilution. Above it, retained null content dominates the
+informational benefit of excess reasoning. 
+
+
+
+\section{Experimental design}
+\subsection{Procedures}
+We use a widely-applied variation of Bayesian updating tasks to test the lemmas and theorems. 
+
+The world has two options $A = \Omega \equiv \{\mathrm{Green}, \mathrm{Blue}\}$. The correct unknown answer was selected. For each color, there are two bags containing different colors of objects. There is a card bag that is filled with cards with a proportion of $p_g:p_b$ (Green:Blue). If it is a green card bag, $p_g >p_b$; this proportion holds for the blue card bag as well. A card is an informative signal. Another bag is filled with balls, with a proportion that depends on the treatments, as shown in Table \ref{tab:bags}. One treatment (T1) is symmetric: the ball bag of a color has the same distribution as the card bag of another color. Then, a ball is a misleading signal. With this signal, the participants not only need to know that the ball signal is uninformative, but also need to actively invert this evidence, which is more demanding. Another treatment (T2, the main treatment) is pure noise: regardless of the color of the ball bags, a ball bag has a $50:50$ distribution for both colors, which generates a useless signal. T2 is our main experiment. This is the setup that we discussed in the model section. The current treatment's color bag types and color distributions within a bag are communicated to the participants. 
+
+\begin{table}[h]
+    \centering
+    \caption{Color distribution of bags $p_g /p_b$}
+    \label{tab:bags}
+    \begin{tabular}{lcc}
+        \hline
+        & T1: Symmetric & T2: Pure noise \\
+        \hline
+        Green card bag & 80/20 & 80/20 \\
+        Green ball bag & 20/80 & 50/50 \\
+        Blue card bag  & 20/80 & 20/80 \\
+        Blue ball bag  & 80/20 & 50/50 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The goal of the experiment participant is to guess the world's color correctly (either green or blue). To guess this, she will participate in an information acquisition procedure that simulates a stepwise reasoning process.
+
+
+The world has a Markov-process-driven productivity indicator $\theta \equiv  \{H,L\}$, whose transition variables are $\phi_H, \phi_L$, as previously described in the model section with the eigenvalue volatility $v = \phi_H + \phi_L$. This productivity indicator indirectly determines which bags the DM draws from. A hidden die will be rolled to determine which bag is used to generate the signal, as shown in Table \ref{tab:die}. 
+
+\begin{table}[h]
+    \centering
+    \caption{Die results and bags}
+    \label{tab:die}
+    \begin{tabular}{c|c|c}
+        & Die 1--5 & Die 6 \\
+        \hline
+        H & Card bag & Ball bag \\
+        L & Ball bag & Card bag \\
+        \hline 
+        & $\rho_H = 5/6$ & $\rho_L = 1/6$ \\
+    \end{tabular}
+\end{table}
+
+Then one object is drawn from the bag. By the shape of the object, one can determine whether this bag is informative (card bag) or uninformative (ball bag). This is the proxy of $z_s$, the productivity indicator. Given that the participant understands the informativeness of the bags, they can infer (i) which state of the world they are in and (ii) what the correct color of the world is.
+
+The participant plays this game for 15 rounds, all of them are in the same treatment but with different volatilities $v=0,1/14, 2/14,...,13/14,1$. The order is randomized and they will be communicated ex ante about $(\phi_H, \phi_L)$.
+
+\subsection{Decision tasks}
+The participants read instructions and receive a budget for a particular round of $B$, which resets every round and remains the same. After understanding the state of the world mechanism, observing the die distributions, the color distributions, and the object drawn at the current step, the participant decides whether to pay $c<B$ for one more draw. At every step, she also reports the probability that the productivity state is $H$ on a slider from 0\% to 100\%. Write this report as $\widehat\theta_s=\{H:p_H,L:1-p_H\}$. If she continues, the next object is drawn. If she stops, she reports by the slider the probability that the true color is green or blue. Write the final report as $\widehat\omega=\{\mathrm{Blue}:p_B,\mathrm{Green}:1-p_B\}$.
+
+
+\subsection{Incentivization}
+The experiment rewards optimal stopping with accurate guesses of both the current productivity state and the underlying color. For player $i$, the incentivization is $$I_i=B-s_ic+A_{i,m} + A_{i,n} +W_i$$
+
+where $B$ is the initial budget, $s$ is the number of steps, $c$ is the per-step cost, and $B>sc$. $A_m, A_n$ is the incentivization of the state guessing task, and $W$ is the incentivization of the answer guessing task.
+
+I follow the binarized scoring rule (BSR) to generate the incentivization for these guessing tasks \parencite[][]{hossain_binarized_2013}\textbf{}. The BSR can elicit people's beliefs about a random variable that is incentive compatible, irrespective of their risk-preferences. The agent receives a fixed prize when their prediction error is greater than an independently generated random number. Denote this score as $$Q_{s}^\theta =1-||\widehat{\theta_s} - t(\theta)||=1-(1[\theta_s=H]-p_H)^2.$$
+ Then a random number $u_s \sim \mathcal U (0,1)$ is drawn i.i.d. If $Q_s^\theta \geq u_s$, then the participant receives a fixed reward $A_s = a\cdot 1(Q_s^\theta \geq u_s)$. Across all reasoning steps, we randomly pick two out (if there are fewer than two, we pick all of them) to apply this incentivization. Since the two steps are drawn with equal probability, independently of the reports, truthful reporting remains optimal at every step. The similar BSR procedure applies to $W$, the compensation for guessing color correctly. Denote the size of the prediction error as $$Q_{\omega} = 1-||\widehat{\omega} - w(\omega)||= 1-(1[\omega=\mathrm{Blue}]-p_B)^2.$$ Then, another random number $l \sim \mathcal U(0,1)$ is drawn i.i.d., and the fixed reward is $W=b\cdot 1(Q^\omega  \geq l)$. Across all 15 rounds of the experiment, one round will be randomly selected and rewarded.
+ 
+\subsection{Testable predictions}
+We now discuss testable predictions that can be directly observed from choice data. Later, I will generate empirical strategies that estimate these factors. Every object in them is either observed directly (draws,
+elicited beliefs, stopping steps, choices) or computable from the
+communicated primitives $(\phi_H,\phi_L,\rho_H,\rho_L,c)$ on the realized
+draw sequence. Notation-wise, for each round, let $s^{B}$ denote the
+stopping step of the Bayesian rule ($\gamma=1$, $\alpha=0$) applied to the
+same realized sequence, and let $a^{B}$ denote the answer given by the sign
+of $\sum_{t\le s^{B}}z_t x_t$. 
+
+\begin{enumerate}[label=\textbf{H\arabic*.},leftmargin=*]
+
+
+\item \emph{(Null content moves final answers.)} This hypothesis tests behavioral assumption \ref{bva:irrelevance}.
+In T2, ball colors are independent of the true color. Holding cumulative card content fixed, rounds with more Blue ball content end
+with a higher average reported probability of Blue and a higher frequency
+of Blue choices. The average effect of ball content is positive but smaller
+than the average effect of card content. The Bayesian benchmark is a zero
+effect of ball content.
+
+
+\item \emph{(Attenuated revision of productivity beliefs.)} This hypothesis tests behavioral assumption \ref{ass:cons}. In both T1 and T2, revisions in the productivity-state probabilities reported in Decision Task 1 should move in the Bayesian direction but be systematically smaller in magnitude than the Bayesian benchmark.
+Suppose that the participant reported  $\widehat{\theta}_{s-1}=\{H:0.5,L:0.5\}$
+in the previous step. Applying the Markov predictive map leaves this belief unchanged, so that the predictive belief before the draw in step \(s\) is
+\(p^-_{H,s}=M_v(0.5)=0.5.\)
+
+The participant then observes a card, regardless of its color. Since a card is more likely to be generated in the high-productivity state than in the low-productivity state, it provides information about the productivity state. In particular, $\Lambda_{\mathrm{card}}
+=
+\frac{\Pr(\mathrm{card}\mid H)}
+     {\Pr(\mathrm{card}\mid L)}
+=
+\frac{5/6}{1/6}
+=5.$
+
+Under the rational Bayesian benchmark, the participant should therefore form the posterior belief $p^B_{H,s}
+=
+\frac{\Lambda_{\mathrm{card}}p^-_{H,s}}
+     {1-p^-_{H,s}+\Lambda_{\mathrm{card}}p^-_{H,s}}
+=
+\frac{5(0.5)}
+     {1-0.5+5(0.5)}
+=
+\frac56.$
+
+Hence, the rationally updated report is $\widehat{\theta}^{\,B}_s
+=
+\left\{H:\frac56,\,
+L:\frac16\right\}.$
+The color of the card does not affect this update about productivity, because the relevant signal here is whether the observed object is a card or a ball. However, for a conservtive participant, $1<\widehat{\Lambda}_{\mathrm{card}}<\Lambda_{\mathrm{card}}=5.$ So her reported probability is $0.5<\widehat p_{H,s}<\frac56.$ 
+
+
+\item \emph{(Continuation after fruitless runs.)} This hypothesis tests the overthinking proposition (Proposition \ref{prop:late}).
+The average observed stop exceeds the Bayesian stop,
+$\E[\widehat s-s^{B}]>0$, and the average excess declines in $v$. Because
+retained null content pushes toward earlier stopping on fruitless histories
+(Proposition~\ref{prop:leaknaive}(ii)), a positive average excess is a
+conservative test of the filtering channel. Any residual average excess at
+$v=1$ is attributable to the answer layer, not the filter.
+\item \emph{(Volatility-driven accuracy reversal.)} This hypothesis tests the main theorem (Theorem \ref{thm:reversal}).
+Define the round-level accuracy gap in binarized scores
+$Q_\omega(\widehat\omega)-Q_\omega(\widehat\omega^{B})$. The average of
+each is negative at low $v$ and increases in $v$.
+Split participants at the median of the within-participant partial
+association between signed ball content and $\operatorname{logit}(p_B)$,
+holding signed card content fixed; the split is computed on odd-numbered
+rounds and the gap on even-numbered rounds. The low-$v$ loss is
+concentrated in the high-association group. Split participants
+separately at the median of the average absolute belief revision in
+$\widehat\theta$; excess stopping $\E[\widehat s-s^{B}]$ is concentrated
+in the small-revision group. At $v=1$ the filtering channel is inactive
+by Proposition~\ref{prop:iid}, so the difference in average gap between
+the high- and low-association groups isolates the answer layer.
+
+\end{enumerate}
+
+
+\section*{Appendix for proof sketches}
+\addcontentsline{toc}{section}{Appendix for proof sketches}
+\subsection*{Proof sketch for Proposition \ref{prop:leaknaive}}
+\label{proof:leaknaive} 
+Part (i). Fix the state $(y,p')$ and the induced confidence
+$q=\flog(2\mu y/\sigma^2)$. In the decomposition of
+Lemma~\ref{lem:dominance}, $\alpha$ enters $M^{q,\alpha}$ only through
+$G_0^\alpha$: neither $G_1^\alpha$ nor $U^q$ depends on $\alpha$ at a fixed
+state. Suppose $y>0$, so $q>\tfrac12$. As $\alpha$ increases,
+$\Phi(y/\alpha\sigma)$ falls toward $\tfrac12$, so
+$G_0^\alpha=q\Phi(y/\alpha\sigma)+(1-q)\big[1-\Phi(y/\alpha\sigma)\big]$
+is strictly decreasing in $\alpha$; the case $y<0$ is symmetric. A retained
+null draw is pure risk to the current sign, and more leakage means more of
+it is retained. Hence
+$\partial M^{q,\alpha}/\partial\alpha
+=(1-\bar\rho(p'))\,\partial G_0^\alpha/\partial\alpha<0$.
+Since $M^{q,\alpha}$ is increasing in $p'$ and decreasing in $\alpha$, the
+belief solving $M^{q,\alpha}=c$ is increasing in $\alpha$.
+
+Part (ii). On an all-null history the two agents hold the same
+$z$-history, so their (possibly $\gamma$-distorted) productivity beliefs
+coincide; only the answer states differ. For $\alpha=0$,
+$y_t^0=0$ and $q_t^0=\tfrac12$ at every $t$, so
+$U_t^{q,0}=\tfrac12$, $G_0^0=U^{q,0}$, and
+$M_t^{q,0}=\bar\rho(p'_t)\big[\Phi(\mu/\sigma)-\tfrac12\big]$.
+For $\alpha>0$, $y_t^\alpha=\alpha\sum_{u\le t}x_u$ is generically
+nonzero. The null term satisfies $G_0^\alpha-U^{q,\alpha}\le0$, strictly
+when $y_t^\alpha\neq0$, while the productive-draw gain
+$G_1^\alpha(y,q)-U^q(y,q)$ is maximized at $(y,q)=(0,\tfrac12)$: new
+evidence is most valuable when the accumulator carries none. Both terms are
+therefore weakly smaller than their $\alpha=0$ counterparts at every $t$
+and every predictive belief, so $M_t^{q,\alpha}\le M_t^{q,0}$. The first
+downcrossing of $c$ occurs weakly earlier, and since the belief path is
+common, $s(\alpha,\gamma)\le s(0,\gamma)$ for every $\gamma\in(0,1]$.
+
+Part (iii). Two path types suffice. If null draws reinforce the useful
+evidence, $|y^\alpha|>|y^0|$, the leakage agent is more confident, and she
+stops earlier. If null draws oppose it, $|y^\alpha|<|y^0|$, her confidence
+is deflated, the perceived value of another step is higher, and she stops
+later. Both types occur with positive probability, so no pathwise ordering
+holds.

@@ -1,0 +1,546 @@
+schema_version: 1.0.0
+conventions:
+  initial_state: 'Executable fixtures initialize H with probability stationary_high_probability unless convention: explicit_override is named.'
+  answer_prior: 'P(correct_answer = A) = P(correct_answer = B) = 1/2, independent of the latent productivity process.'
+  action_sign_rule: 'Choose A exactly when leaky_accumulator > 0; choose B on the tie leaky_accumulator = 0.'
+  layer_separation: 'leakage belongs only to the sampling/answer layer; conservatism belongs only to the productivity filtering/stopping layer.'
+  index_convention: 's indexes reasoning steps starting at 1; t is a summation or path index up to s; tau denotes a stopping time.'
+  prime_convention: 'A prime on p denotes the predictive belief for the next latent state before observing the next productivity indicator; a hat denotes conservative filtering.'
+  excess_reasoning_default: 'conservative_stop_at_leakage - rational_stop_at_leakage at the same leakage; fully_bayesian_stop is used only when named explicitly.'
+  floating_point_tolerance: 'Serialized derived values use rel_tol=1e-12 and abs_tol=1e-15; values outside tolerance are rejected.'
+  volatility_scope: 'Theory permits phi_H, phi_L in (0,1) and persistence in (-1,1); ordinary simulation intentionally uses 0 < v <= 1. The v downarrow 0 case is analytic-limit metadata.'
+parameters:
+  - code_name: volatility
+    symbol: 'v'
+    meaning: 'Sum of the two state-switching probabilities and the simulation control for task volatility.'
+    role: input
+    scalar_type: finite real
+    theoretical_domain: '0 < phi_H + phi_L < 2 under the paper Markov-chain primitives.'
+    simulation_domain: '0 < v <= 1 for executable runs; v = 0 only through the analytic-limit interface.'
+    unit_or_scale: probability per transition
+    endpoint_treatment: 'v = 1 is the i.i.d. endpoint; v downarrow 0 preserves the stationary mix but defines no Phase 1 process.'
+    derivation: null
+    coupled_constraints:
+      - 'low_to_high_probability + high_to_low_probability = volatility'
+    source_anchors:
+      - 'Supporting materials/text.txt:63-66'
+      - 'Supporting materials/mission.md:Model to simulate'
+    layer: latent process
+
+  - code_name: stationary_high_probability
+    symbol: '\bar\nu'
+    meaning: 'Stationary and canonical initial probability of the high-productivity latent state.'
+    role: input
+    scalar_type: finite real
+    theoretical_domain: '0 < bar_nu < 1 when both transition probabilities are positive.'
+    simulation_domain: '0 < stationary_high_probability < 1.'
+    unit_or_scale: probability
+    endpoint_treatment: 'Open at both endpoints; retained as the fixed limiting mix when v downarrow 0.'
+    derivation: null
+    coupled_constraints:
+      - 'initial high-state probability equals stationary_high_probability unless an explicit override is named'
+    source_anchors:
+      - 'Supporting materials/text.txt:65-66'
+      - 'Supporting materials/mission.md:Model to simulate'
+    layer: latent process
+
+  - code_name: low_to_high_probability
+    symbol: '\phi_L'
+    meaning: 'Probability that the next latent state is high conditional on the current state being low.'
+    role: derived
+    scalar_type: finite real
+    theoretical_domain: '0 < phi_L < 1.'
+    simulation_domain: '0 < phi_L < 1 for executable runs; equals 0 only as v downarrow 0 metadata.'
+    unit_or_scale: transition probability
+    endpoint_treatment: 'Derived, never independently normalized or clipped.'
+    derivation: 'stationary_high_probability * volatility'
+    coupled_constraints:
+      - 'low_to_high_probability + high_to_low_probability = volatility'
+    source_anchors:
+      - 'Supporting materials/text.txt:63-66'
+      - 'Supporting materials/mission.md:Model to simulate'
+    layer: latent process
+
+  - code_name: high_to_low_probability
+    symbol: '\phi_H'
+    meaning: 'Probability that the next latent state is low conditional on the current state being high.'
+    role: derived
+    scalar_type: finite real
+    theoretical_domain: '0 < phi_H < 1.'
+    simulation_domain: '0 < phi_H < 1 for executable runs; equals 0 only as v downarrow 0 metadata.'
+    unit_or_scale: transition probability
+    endpoint_treatment: 'Derived, never independently normalized or clipped.'
+    derivation: '(1 - stationary_high_probability) * volatility'
+    coupled_constraints:
+      - 'low_to_high_probability + high_to_low_probability = volatility'
+    source_anchors:
+      - 'Supporting materials/text.txt:63-66'
+      - 'Supporting materials/mission.md:Model to simulate'
+    layer: latent process
+
+  - code_name: persistence
+    symbol: '\lambda'
+    meaning: 'Second eigenvalue of the transition kernel and shrinkage of belief deviations from stationarity.'
+    role: derived
+    scalar_type: finite real
+    theoretical_domain: '-1 < lambda < 1 under the broader theoretical chain.'
+    simulation_domain: '0 <= persistence < 1 for executable Phase 0 configurations; equals 1 only as limit metadata.'
+    unit_or_scale: dimensionless
+    endpoint_treatment: 'persistence = 0 at v = 1; persistence approaches 1 as v downarrow 0.'
+    derivation: '1 - volatility'
+    coupled_constraints:
+      - 'persistence + volatility = 1'
+    source_anchors:
+      - 'Supporting materials/text.txt:65-66'
+      - 'Supporting materials/text.txt:273-291'
+    layer: latent process and filtering
+
+  - code_name: productive_probability_high
+    symbol: '\rho_H'
+    meaning: 'Probability of a productive indicator in the high-productivity latent state.'
+    role: input
+    scalar_type: finite real
+    theoretical_domain: '0 < rho_H < 1.'
+    simulation_domain: '0 < productive_probability_low < productive_probability_high < 1.'
+    unit_or_scale: probability per step
+    endpoint_treatment: 'Open at zero and one.'
+    derivation: null
+    coupled_constraints:
+      - 'productive_probability_low < productive_probability_high'
+    source_anchors:
+      - 'Supporting materials/text.txt:84-89'
+    layer: observable generation
+
+  - code_name: productive_probability_low
+    symbol: '\rho_L'
+    meaning: 'Probability of a productive indicator in the low-productivity latent state.'
+    role: input
+    scalar_type: finite real
+    theoretical_domain: '0 < rho_L < 1.'
+    simulation_domain: '0 < productive_probability_low < productive_probability_high < 1.'
+    unit_or_scale: probability per step
+    endpoint_treatment: 'Open at zero and one.'
+    derivation: null
+    coupled_constraints:
+      - 'productive_probability_low < productive_probability_high'
+    source_anchors:
+      - 'Supporting materials/text.txt:84-89'
+    layer: observable generation
+
+  - code_name: signal_mean
+    symbol: '\mu'
+    meaning: 'Absolute mean shift of a productive Gaussian content signal toward the correct answer.'
+    role: input
+    scalar_type: finite real
+    theoretical_domain: 'mu > 0.'
+    simulation_domain: 'signal_mean > 0.'
+    unit_or_scale: content-signal units
+    endpoint_treatment: 'Zero and negative values are invalid.'
+    derivation: null
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:90-95'
+    layer: observable generation
+
+  - code_name: signal_std
+    symbol: '\sigma'
+    meaning: 'Standard deviation, not variance, of productive and null Gaussian content signals.'
+    role: input
+    scalar_type: finite real
+    theoretical_domain: 'sigma > 0 for a nondegenerate Gaussian signal.'
+    simulation_domain: 'signal_std > 0.'
+    unit_or_scale: content-signal units
+    endpoint_treatment: 'Zero and negative values are invalid.'
+    derivation: null
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:90-95'
+      - 'Supporting materials/mission.md:Interactive comparative statics'
+    layer: observable generation
+
+  - code_name: deliberation_cost
+    symbol: 'c'
+    meaning: 'Constant utility cost paid for each additional reasoning step.'
+    role: input
+    scalar_type: finite real
+    theoretical_domain: 'c > 0.'
+    simulation_domain: 'deliberation_cost > 0.'
+    unit_or_scale: utility per step
+    endpoint_treatment: 'Zero and negative values are invalid.'
+    derivation: null
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:298-307'
+    layer: stopping
+
+  - code_name: leakage
+    symbol: '\alpha'
+    meaning: 'Weight placed on null content in the sampling/answer accumulator.'
+    role: input
+    scalar_type: finite real
+    theoretical_domain: '0 <= alpha <= 1.'
+    simulation_domain: '0 <= leakage <= 1.'
+    unit_or_scale: unitless weight
+    endpoint_treatment: 'alpha = 0 completely excludes null content with explicit formulas and without epsilon substitution; alpha = 1 fully retains null content.'
+    derivation: null
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:197-213'
+      - 'Supporting materials/text.txt:251-257'
+    layer: sampling/answer
+
+  - code_name: conservatism
+    symbol: '\gamma'
+    meaning: 'Power applied to productivity likelihood ratios in the conservative filter.'
+    role: input
+    scalar_type: finite real
+    theoretical_domain: '0 < gamma <= 1.'
+    simulation_domain: '0 < conservatism <= 1.'
+    unit_or_scale: unitless exponent
+    endpoint_treatment: 'gamma = 1 is the rational Bayesian productivity filter; gamma = 0 is invalid.'
+    derivation: null
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:454-466'
+    layer: filtering/stopping
+
+  - code_name: horizon
+    symbol: 'S_{\max}'
+    meaning: 'Finite maximum number of reasoning steps reserved for later simulation phases.'
+    role: runtime
+    scalar_type: integer
+    theoretical_domain: 'Not a theoretical primitive.'
+    simulation_domain: 'Positive integer; booleans are invalid.'
+    unit_or_scale: steps
+    endpoint_treatment: 'Zero, negative, fractional, and boolean values are invalid.'
+    derivation: null
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/tech-stack.md:Computational strategy'
+    layer: runtime
+
+  - code_name: replications
+    symbol: 'R'
+    meaning: 'Number of independent paths reserved for a later Monte Carlo run.'
+    role: runtime
+    scalar_type: integer
+    theoretical_domain: 'Not a theoretical primitive.'
+    simulation_domain: 'Positive integer; booleans are invalid.'
+    unit_or_scale: paths
+    endpoint_treatment: 'Zero, negative, fractional, and boolean values are invalid.'
+    derivation: null
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/mission.md:Interactive comparative statics'
+      - 'Supporting materials/tech-stack.md:Reproducibility conventions'
+    layer: runtime
+
+  - code_name: seed
+    symbol: '\mathrm{seed}'
+    meaning: 'Master entropy integer for the documented NumPy SeedSequence convention.'
+    role: runtime
+    scalar_type: integer
+    theoretical_domain: 'Not a theoretical primitive.'
+    simulation_domain: 'Non-negative integer; booleans are invalid.'
+    unit_or_scale: deterministic identifier
+    endpoint_treatment: 'Zero is valid; negative, fractional, and boolean values are invalid.'
+    derivation: null
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/tech-stack.md:Reproducibility conventions'
+    layer: runtime
+
+  - code_name: reasoning_step
+    symbol: 's'
+    meaning: 'One-based reasoning-step index.'
+    role: state
+    scalar_type: integer
+    theoretical_domain: 's in {1, 2, ...}.'
+    simulation_domain: '1 <= s <= horizon.'
+    unit_or_scale: steps
+    endpoint_treatment: 'The pre-sampling accumulator is indexed by s = 0.'
+    derivation: null
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:57-61'
+    layer: shared index
+
+  - code_name: correct_answer
+    symbol: '\omega'
+    meaning: 'Fixed correct answer for a path, with values A or B.'
+    role: state
+    scalar_type: categorical
+    theoretical_domain: '{A, B}.'
+    simulation_domain: '{A, B}, drawn from the uniform prior.'
+    unit_or_scale: category
+    endpoint_treatment: 'No numeric endpoints.'
+    derivation: 'Uniform prior, independent of the latent process.'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:57-61'
+    layer: sampling/answer
+
+  - code_name: latent_productivity_state
+    symbol: '\theta_s'
+    meaning: 'Latent high or low state governing productivity at reasoning step s.'
+    role: state
+    scalar_type: categorical
+    theoretical_domain: '{H, L}.'
+    simulation_domain: '{H, L}.'
+    unit_or_scale: category
+    endpoint_treatment: 'Initialized from the stationary mix by default.'
+    derivation: 'Two-state Markov process for executable cases.'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:60-66'
+    layer: latent process
+
+  - code_name: productivity_indicator
+    symbol: 'z_s'
+    meaning: 'Observed indicator that step s produced a genuinely new clue.'
+    role: state
+    scalar_type: binary integer
+    theoretical_domain: '{0, 1}.'
+    simulation_domain: '{0, 1}.'
+    unit_or_scale: indicator
+    endpoint_treatment: 'z_s = 0 is null; z_s = 1 is productive.'
+    derivation: 'Bernoulli with rho_H or rho_L conditional on latent_productivity_state.'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:84-89'
+    layer: observable and filtering
+
+  - code_name: content_signal
+    symbol: 'x_s'
+    meaning: 'Observed Gaussian content signal at reasoning step s.'
+    role: state
+    scalar_type: finite real random variable
+    theoretical_domain: 'Real line.'
+    simulation_domain: 'Finite real draw.'
+    unit_or_scale: content-signal units
+    endpoint_treatment: 'No finite endpoints.'
+    derivation: 'Productive mean is +/- signal_mean by answer; null mean is zero; variance is signal_std squared.'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:90-95'
+    layer: observable and sampling/answer
+
+  - code_name: history
+    symbol: 'h_s'
+    meaning: 'Observed sequence of productivity indicators and content signals through step s.'
+    role: state
+    scalar_type: sequence
+    theoretical_domain: '(z_1, x_1, ..., z_s, x_s).'
+    simulation_domain: 'Immutable or append-only path prefix through the active step.'
+    unit_or_scale: path
+    endpoint_treatment: 'h_0 is empty.'
+    derivation: 'Concatenation of observables through reasoning_step.'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:95'
+    layer: shared path
+
+  - code_name: productive_count
+    symbol: 'N_s'
+    meaning: 'Count of productive reasoning steps through s.'
+    role: derived
+    scalar_type: integer
+    theoretical_domain: '0 <= N_s <= s.'
+    simulation_domain: 'Integer from 0 through reasoning_step.'
+    unit_or_scale: steps
+    endpoint_treatment: 'N_0 = 0.'
+    derivation: 'sum_{t <= s} z_t'
+    coupled_constraints:
+      - 'productive_count <= reasoning_step'
+    source_anchors:
+      - 'Supporting materials/text.txt:215-226'
+    layer: sampling/answer aggregate
+
+  - code_name: effective_variance_steps
+    symbol: 'D_s^\alpha'
+    meaning: 'Productive-step count plus leakage-squared weighted null-step count.'
+    role: derived
+    scalar_type: finite real
+    theoretical_domain: '0 <= D_s^alpha <= s for alpha in [0,1].'
+    simulation_domain: 'Non-negative finite real.'
+    unit_or_scale: variance-equivalent steps
+    endpoint_treatment: 'At alpha = 0 only productive steps count; at alpha = 1 all steps count.'
+    derivation: 'N_s + leakage^2 * (s - N_s)'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:215-238'
+    layer: sampling/answer aggregate
+
+  - code_name: leaky_accumulator
+    symbol: 'y_s^\alpha'
+    meaning: 'Answer-layer sum that retains null content with weight leakage.'
+    role: state
+    scalar_type: finite real
+    theoretical_domain: 'Real line.'
+    simulation_domain: 'Finite real.'
+    unit_or_scale: content-signal units
+    endpoint_treatment: 'y_0^alpha = 0; alpha = 0 and alpha = 1 are evaluated exactly.'
+    derivation: 'y_{s-1}^alpha + [z_s + leakage * (1-z_s)] * x_s'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:197-208'
+    layer: sampling/answer
+
+  - code_name: answer_belief
+    symbol: 'q_s^\alpha'
+    meaning: 'Accumulator-implied confidence that the correct answer is A.'
+    role: derived
+    scalar_type: finite real
+    theoretical_domain: '0 < q_s^alpha < 1 for finite inputs.'
+    simulation_domain: 'Probability computed from the leaky accumulator.'
+    unit_or_scale: probability
+    endpoint_treatment: 'At y_s^alpha = 0 the confidence is 1/2, while the action tie is B.'
+    derivation: 'logistic((2 * signal_mean / signal_std^2) * leaky_accumulator)'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:243-257'
+    layer: sampling/answer
+
+  - code_name: bayesian_posterior_productivity
+    symbol: 'p_s'
+    meaning: 'Bayesian posterior probability that the current productivity state is high.'
+    role: state
+    scalar_type: finite real
+    theoretical_domain: '[0, 1].'
+    simulation_domain: '[0, 1].'
+    unit_or_scale: probability
+    endpoint_treatment: 'Probability endpoints are representable as beliefs.'
+    derivation: 'Bayesian update of the predictive belief using productivity_indicator.'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:273-290'
+    layer: filtering/stopping
+
+  - code_name: bayesian_predictive_productivity
+    symbol: "p'_s"
+    meaning: 'Bayesian probability before the next indicator that the next productivity state is high.'
+    role: derived
+    scalar_type: finite real
+    theoretical_domain: '[0, 1].'
+    simulation_domain: '[0, 1].'
+    unit_or_scale: probability
+    endpoint_treatment: 'At v = 1 it equals stationary_high_probability after every history.'
+    derivation: 'stationary_high_probability + persistence * (bayesian_posterior_productivity - stationary_high_probability)'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:273-291'
+    layer: filtering/stopping
+
+  - code_name: conservative_posterior_productivity
+    symbol: '\widehat p_s'
+    meaning: 'Posterior productivity belief after likelihood ratios are raised to conservatism.'
+    role: state
+    scalar_type: finite real
+    theoretical_domain: '[0, 1].'
+    simulation_domain: '[0, 1].'
+    unit_or_scale: probability
+    endpoint_treatment: 'Equals the Bayesian posterior when conservatism = 1.'
+    derivation: 'Filter update using Lambda_z^conservatism.'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:454-485'
+    layer: filtering/stopping
+
+  - code_name: conservative_predictive_productivity
+    symbol: "\\widehat p'_s"
+    meaning: 'Conservative predicted probability that the next productivity state is high.'
+    role: derived
+    scalar_type: finite real
+    theoretical_domain: '[0, 1].'
+    simulation_domain: '[0, 1].'
+    unit_or_scale: probability
+    endpoint_treatment: 'At v = 1 it equals stationary_high_probability for every conservatism value.'
+    derivation: 'stationary_high_probability + persistence * (conservative_posterior_productivity - stationary_high_probability)'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:454-485'
+    layer: filtering/stopping
+
+  - code_name: chosen_action
+    symbol: 'a_s'
+    meaning: 'Answer selected from the sign of the answer-layer accumulator.'
+    role: state
+    scalar_type: categorical
+    theoretical_domain: '{A, B}.'
+    simulation_domain: '{A, B}.'
+    unit_or_scale: category
+    endpoint_treatment: 'The exact tie leaky_accumulator = 0 resolves to B.'
+    derivation: 'A iff leaky_accumulator > 0; otherwise B.'
+    coupled_constraints: []
+    source_anchors:
+      - 'Supporting materials/text.txt:253-262'
+    layer: sampling/answer
+
+  - code_name: rational_stop_at_leakage
+    symbol: 's_\alpha^{**}'
+    meaning: 'Stopping step under rational productivity filtering with conservatism = 1 at a fixed leakage.'
+    role: state
+    scalar_type: stopping-time integer
+    theoretical_domain: 'Positive stopping step when the threshold rule applies.'
+    simulation_domain: 'A stopping step from the rational fixed-leakage benchmark.'
+    unit_or_scale: steps
+    endpoint_treatment: 'Distinct from both conservative_stop_at_leakage and fully_bayesian_stop.'
+    derivation: 'First threshold downcrossing under the Bayesian productivity belief at the active leakage.'
+    coupled_constraints:
+      - 'conservatism = 1'
+    source_anchors:
+      - 'Supporting materials/text.txt:401-437'
+      - 'Supporting materials/mission.md:Required comparisons'
+    layer: filtering/stopping benchmark
+
+  - code_name: conservative_stop_at_leakage
+    symbol: '\widehat s_\alpha'
+    meaning: 'Stopping step under conservative productivity filtering at the same fixed leakage as the rational comparator.'
+    role: state
+    scalar_type: stopping-time integer
+    theoretical_domain: 'Positive stopping step when the threshold rule applies.'
+    simulation_domain: 'A stopping step from the conservative fixed-leakage agent.'
+    unit_or_scale: steps
+    endpoint_treatment: 'At conservatism = 1 it coincides with rational_stop_at_leakage.'
+    derivation: 'First common-threshold downcrossing under the conservative predictive belief.'
+    coupled_constraints:
+      - 'Compared to rational_stop_at_leakage at identical leakage and on the same exogenous path'
+    source_anchors:
+      - 'Supporting materials/text.txt:500-531'
+      - 'Supporting materials/mission.md:Required comparisons'
+    layer: filtering/stopping benchmark
+
+  - code_name: fully_bayesian_stop
+    symbol: 's^B'
+    meaning: 'Fully Bayesian benchmark using rational productivity filtering and perfect null-content filtering.'
+    role: state
+    scalar_type: stopping-time integer
+    theoretical_domain: 'Positive stopping step when the threshold rule applies.'
+    simulation_domain: 'The distinct benchmark at (conservatism, leakage) = (1, 0).'
+    unit_or_scale: steps
+    endpoint_treatment: 'Never aliased to a fixed-leakage rational benchmark unless that benchmark also has leakage = 0.'
+    derivation: 'Stopping rule evaluated at conservatism = 1 and leakage = 0.'
+    coupled_constraints:
+      - 'conservatism = 1 and leakage = 0'
+    source_anchors:
+      - 'Supporting materials/mission.md:Required comparisons'
+    layer: combined answer/filtering benchmark
+
+  - code_name: excess_reasoning
+    symbol: 'e_\alpha'
+    meaning: 'Additional steps taken by the conservative agent relative to the rational agent at the same leakage.'
+    role: derived
+    scalar_type: integer
+    theoretical_domain: 'Integer difference; non-negative only under the late-stopping premise.'
+    simulation_domain: 'Signed step difference with conditioning recorded.'
+    unit_or_scale: steps
+    endpoint_treatment: 'At v = 1 the filtering-channel difference is zero; no unconditional non-negativity is assumed.'
+    derivation: 'conservative_stop_at_leakage - rational_stop_at_leakage'
+    coupled_constraints:
+      - 'Both stops use the same leakage and exogenous path'
+      - 'Use fully_bayesian_stop only when a claim explicitly names it'
+    source_anchors:
+      - 'Supporting materials/text.txt:573-575'
+      - 'Supporting materials/text.txt:598-616'
+      - 'Supporting materials/mission.md:Required comparisons'
+    layer: benchmark comparison

@@ -1,0 +1,258 @@
+schema_version: 1.0.0
+claims:
+  - formal_type: lemma
+    label: 'lem:dominance'
+    title: Productivity dominance on the continuation region
+    assumptions:
+      - 'leakage is in [0, 1], deliberation_cost > 0, and 0 < rho_L < rho_H < 1'
+      - 'The state uses fixed answer statistics (y, q) and the one-step continuation value.'
+    conditioning_restrictions:
+      - 'The strict productive-draw ordering is concluded only on states where continuation is weakly optimal.'
+    analytic_target: 'If G_1^alpha <= G_0^alpha then M_s^alpha < c for every predictive belief; continuation therefore implies G_1^alpha > G_0^alpha.'
+    parameter_cases:
+      - interior
+      - alpha_zero
+      - alpha_one
+    planned_test_module: tests/test_lem_dominance.py
+    planned_test_identifiers:
+      - test_lem_dominance_productivity_inequalities
+      - test_lem_dominance_boundaries_and_counterexamples
+    evidence_types:
+      - deterministic inequality grid
+      - boundary and counterexample search
+    source_anchors:
+      - 'Supporting materials/text.txt:359-394'
+      - 'Supporting materials/mission.md:Complete formal-claim coverage'
+    final_validation_status: null
+
+  - formal_type: lemma
+    label: 'lem:threshold'
+    title: Monotone stopping
+    assumptions:
+      - 'The productivity-dominance regularity condition from lem:dominance applies.'
+      - 'The one-step look-ahead stopping set is absorbing for the joint process.'
+    conditioning_restrictions:
+      - 'Strict monotonicity is restricted to continuation-relevant states with G_1^alpha > G_0^alpha.'
+      - 'Optimality of the threshold policy requires the absorbing-stopping-set premise.'
+    analytic_target: 'Continuation value is increasing in predictive productivity and, under absorption, the optimal rule is a threshold downcrossing.'
+    parameter_cases:
+      - interior
+      - gamma_one
+    planned_test_module: tests/test_lem_threshold.py
+    planned_test_identifiers:
+      - test_lem_threshold_monotonicity_grid
+      - test_lem_threshold_root_and_absorbing_premise
+    evidence_types:
+      - deterministic monotonicity grid
+      - threshold-root check
+      - finite-horizon absorbing-set comparison
+    source_anchors:
+      - 'Supporting materials/text.txt:401-437'
+      - 'Supporting materials/mission.md:Complete formal-claim coverage'
+    final_validation_status: null
+
+  - formal_type: proposition
+    label: 'prop:late'
+    title: Late stopping
+    assumptions:
+      - 'lem:threshold(ii) applies at the fixed leakage and both agents face the same exogenous path.'
+      - 'The conservative parameter satisfies 0 < gamma < 1.'
+    conditioning_restrictions:
+      - 'Pathwise belief-ordering premise: p_s^{prime,gamma} >= p_s^{prime,1} for every s through the Bayesian stop s(alpha,1).'
+      - 'The result is conditional on the realized path and is not an unconditional late-stopping claim.'
+    analytic_target: 'Under the pathwise belief ordering, s(alpha,gamma) >= s(alpha,1).'
+    parameter_cases:
+      - interior
+      - alpha_zero
+      - alpha_one
+    planned_test_module: tests/test_prop_late.py
+    planned_test_identifiers:
+      - test_prop_late_coupled_paths_conditioned_on_belief_ordering
+      - test_prop_late_reports_premise_failures_separately
+    evidence_types:
+      - coupled-path deterministic check
+      - conditional Monte Carlo summary
+    source_anchors:
+      - 'Supporting materials/text.txt:519-550'
+      - 'Supporting materials/mission.md:Complete formal-claim coverage'
+    final_validation_status: null
+
+  - formal_type: proposition
+    label: 'prop:leaknaive'
+    title: Leakage and the perceived value of thinking
+    assumptions:
+      - 'The agent uses the naive valuation U^q and leakage is in [0, 1].'
+    conditioning_restrictions:
+      - 'Part (i) concerns states with y != 0.'
+      - 'Part (ii) concerns all-null histories with z_t = 0 through the active step.'
+      - 'Part (iii) explicitly concerns arbitrary histories and asserts that no general stopping-time ordering exists.'
+    analytic_target: 'Value falls with leakage at nonzero states; all-null histories stop weakly earlier with leakage; arbitrary histories can order either way.'
+    parameter_cases:
+      - interior
+      - alpha_zero
+      - alpha_one
+    planned_test_module: tests/test_prop_leaknaive.py
+    planned_test_identifiers:
+      - test_prop_leaknaive_value_monotonicity
+      - test_prop_leaknaive_all_null_histories
+      - test_prop_leaknaive_arbitrary_history_opposing_examples
+    evidence_types:
+      - deterministic derivative and grid checks
+      - all-null path exhibit
+      - reinforcing and opposing path counterexamples
+    source_anchors:
+      - 'Supporting materials/text.txt:555-576'
+      - 'Supporting materials/mission.md:Complete formal-claim coverage'
+    final_validation_status: null
+
+  - formal_type: lemma
+    label: 'lem:leakage-rule'
+    title: Rule of accuracy
+    assumptions:
+      - 'The benchmark stop has N_S > 0 and the excess window has positive length e > 0.'
+      - 'The signal-to-noise comparison uses the paper definitions of d_alpha and T_alpha.'
+    conditioning_restrictions:
+      - 'The short-window expression is an x=e/S -> 0 approximation, not the exact finite-window threshold.'
+    analytic_target: 'The exact excess-productivity threshold is equivalent to an increase in leaky signal-to-noise, and converges to the short-window rule.'
+    parameter_cases:
+      - interior
+      - alpha_zero
+      - alpha_one
+    planned_test_module: tests/test_lem_leakage_rule.py
+    planned_test_identifiers:
+      - test_lem_leakage_rule_exact_threshold_equivalence
+      - test_lem_leakage_rule_short_window_limit
+    evidence_types:
+      - symbolic algebra identity
+      - property grid
+      - approximation convergence table
+    source_anchors:
+      - 'Supporting materials/text.txt:618-655'
+      - 'Supporting materials/mission.md:Complete formal-claim coverage'
+    final_validation_status: null
+
+  - formal_type: lemma
+    label: 'lem:rplus'
+    title: Excess-window productivity
+    assumptions:
+      - 'The benchmark stopping belief p_S is below stationary_high_probability and the excess-window length is positive.'
+      - 'The stationary mix and productivity probabilities are held fixed while volatility varies.'
+    conditioning_restrictions:
+      - 'Endpoint statements at zero and one are one-sided limits for the fixed-window formula.'
+    analytic_target: 'Excess productivity equals rho_L + (rho_H-rho_L)q, and the fixed-window high-state share increases from p_S to bar_nu as volatility rises.'
+    parameter_cases:
+      - interior
+      - volatility_one_iid
+      - volatility_zero_limit
+    planned_test_module: tests/test_lem_rplus.py
+    planned_test_identifiers:
+      - test_lem_rplus_analytic_matches_simulated_high_state_share
+      - test_lem_rplus_monotonicity_and_endpoint_limits
+    evidence_types:
+      - analytic-versus-seeded-simulation table
+      - monotonicity grid
+      - endpoint-limit check
+    source_anchors:
+      - 'Supporting materials/text.txt:659-702'
+      - 'Supporting materials/mission.md:Complete formal-claim coverage'
+    final_validation_status: null
+
+  - formal_type: proposition
+    label: 'prop:iid'
+    title: The i.i.d. endpoint
+    assumptions:
+      - 'volatility = 1, so persistence = 0, with fixed leakage in [0, 1].'
+    conditioning_restrictions:
+      - 'The equality concerns the filtering distortion on otherwise shared paths and benchmark definitions.'
+    analytic_target: 'Predictive productivity is bar_nu for every history and gamma, implying identical fixed-leakage stops and zero filtering-channel accuracy gap.'
+    parameter_cases:
+      - volatility_one_iid
+      - gamma_one
+    planned_test_module: tests/test_prop_iid.py
+    planned_test_identifiers:
+      - test_prop_iid_predictive_belief_is_history_invariant
+      - test_prop_iid_stops_and_accuracy_gap_are_equal
+    evidence_types:
+      - pathwise identity check
+      - seeded boundary simulation
+    source_anchors:
+      - 'Supporting materials/text.txt:704-710'
+      - 'Supporting materials/mission.md:Complete formal-claim coverage'
+    final_validation_status: null
+
+  - formal_type: theorem
+    label: 'thm:reversal'
+    title: Volatility-driven accuracy reversal
+    assumptions:
+      - 'Relevant productivity rates are continuous in volatility.'
+      - 'The low-volatility productivity rate lies below its leakage-adjusted threshold and the high-volatility limiting difference is positive.'
+    conditioning_restrictions:
+      - 'Existence of a crossing requires both the stated continuity premise and low/high threshold sign conditions.'
+      - 'The theorem does not assert reversal for every parameter configuration.'
+    analytic_target: 'Excess reasoning is harmful at sufficiently low volatility, beneficial near one, and changes sign at some interior v-star when all premises hold.'
+    parameter_cases:
+      - interior
+      - volatility_zero_limit
+      - volatility_one_iid
+    planned_test_module: tests/test_thm_reversal.py
+    planned_test_identifiers:
+      - test_thm_reversal_conditional_low_and_high_signs
+      - test_thm_reversal_estimated_crossing
+    evidence_types:
+      - premise-enforced parameter search
+      - signed endpoint estimates with uncertainty
+      - crossing estimate
+    source_anchors:
+      - 'Supporting materials/text.txt:717-746'
+      - 'Supporting materials/mission.md:Complete formal-claim coverage'
+    final_validation_status: null
+
+  - formal_type: corollary
+    label: 'cor:alpha0'
+    title: Perfect filtering
+    assumptions:
+      - 'The late-stopping proposition applies at leakage = 0, yielding conservative_stop_at_leakage >= rational_stop_at_leakage.'
+    conditioning_restrictions:
+      - 'The weak accuracy result retains the applicable late-stopping premise from prop:late.'
+      - 'It concerns perfect filtering of null content in the answer layer, not necessarily rational productivity filtering.'
+    analytic_target: 'At alpha = 0, additional reasoning cannot reduce expected accuracy when the conditioned late-stopping order applies.'
+    parameter_cases:
+      - alpha_zero
+      - gamma_one
+    planned_test_module: tests/test_cor_alpha0.py
+    planned_test_identifiers:
+      - test_cor_alpha0_pathwise_null_steps_leave_accumulator_unchanged
+      - test_cor_alpha0_accuracy_under_late_stopping_premise
+    evidence_types:
+      - pathwise identity check
+      - premise-conditioned aggregate accuracy comparison
+    source_anchors:
+      - 'Supporting materials/text.txt:748-766'
+      - 'Supporting materials/mission.md:Complete formal-claim coverage'
+    final_validation_status: null
+
+  - formal_type: corollary
+    label: 'cor:alphacrit'
+    title: Critical leakage at low volatility
+    assumptions:
+      - 'The low-volatility limit v downarrow 0 is used; executable volatility = 0 is not assumed.'
+      - 'R_0 and r_0-star are held fixed with r_0-star > 2 R_0.'
+    conditioning_restrictions:
+      - 'The equivalence is a low-volatility limit result with the theorem conditions retained.'
+      - 'No Phase 1 transition process is defined at v = 0.'
+    analytic_target: 'Harmful excess reasoning at low volatility is equivalent to leakage exceeding the stated critical square-root threshold.'
+    parameter_cases:
+      - volatility_zero_limit
+      - alpha_zero
+      - alpha_one
+    planned_test_module: tests/test_cor_alphacrit.py
+    planned_test_identifiers:
+      - test_cor_alphacrit_threshold_equivalence
+      - test_cor_alphacrit_numerical_boundary_around_critical_alpha
+    evidence_types:
+      - algebraic equivalence check
+      - deterministic boundary grid
+    source_anchors:
+      - 'Supporting materials/text.txt:768-810'
+      - 'Supporting materials/mission.md:Complete formal-claim coverage'
+    final_validation_status: null

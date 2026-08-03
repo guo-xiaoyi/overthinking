@@ -1,0 +1,32 @@
+schema_version: 1.0.0
+fixture:
+  name: volatility_zero_limit
+  purpose: 'Analytic low-volatility limit preserving the stationary mix; it does not authorize transition simulation at v = 0.'
+  expected_validation_class: analytic_limit
+parameters:
+  volatility: 0.0
+  stationary_high_probability: 0.6
+  productive_probability_high: 0.75
+  productive_probability_low: 0.2
+  signal_mean: 1.0
+  signal_std: 1.5
+  deliberation_cost: 0.02
+  leakage: 0.3
+  conservatism: 0.65
+derived:
+  low_to_high_probability: 0.0
+  high_to_low_probability: 0.0
+  persistence: 1.0
+runtime:
+  horizon: 200
+  replications: 5000
+  seed: 20260803
+initial_state:
+  convention: stationary
+  high_probability: 0.6
+limit:
+  direction: downarrow_zero
+  semantics: analytic_limit
+  preserves_stationary_high_probability: true
+  phase_one_transition_process: false
+
