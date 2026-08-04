@@ -5,12 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "overthinking-sim"
 version = "0.1.0"
-description = "Typed notation contract and audits for the overthinking simulation"
+description = "Typed stochastic primitives for the overthinking simulation"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.1,<3",
     "PyYAML>=6.0.2,<7",
+    "scipy>=1.15,<2",
 ]
 
 [project.optional-dependencies]
