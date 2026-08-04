@@ -1,4 +1,4 @@
-# Direct Phase 2 dependencies pinned from the reviewed Python 3.13 environment.
+# Direct Phase 3 dependencies and development tools pinned from the reviewed Python 3.13 environment.
 numpy==2.5.1
 PyYAML==6.0.3
 pytest==8.4.2
